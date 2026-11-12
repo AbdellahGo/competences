@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Dashboard from './components/Dashboard.vue'
 import FormulaireRealisation from './components/FormulaireRealisation.vue'
+import ProfilForm from './components/ProfilForm.vue'
 
 const page = ref(window.location.hash === '#realisations' ? 'realisations' : 'dashboard')
 
@@ -16,17 +17,10 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updatePage))
 <template>
   <Dashboard v-if="page === 'dashboard'" />
   <FormulaireRealisation v-else-if="page === 'realisations'" />
-</template>
 
-
-<!-- Ethan - Test de fonctionnalité -->
-<template>
-  <main>
+  <!-- Ethan - Test de fonctionnalité -->
+  <main v-else-if="page === 'profil'">
     <ProfilForm :idUtilisateur="1" />
   </main>
+  <!-- Ethan - Fin de Test de fonctionnalité -->
 </template>
-
-<script setup>
-import ProfilForm from './components/ProfilForm.vue'
-</script>
-<!-- Ethan - Fin de Test de fonctionnalité -->
