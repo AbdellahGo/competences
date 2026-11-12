@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { supabase } from './supabase'
+import { supabase } from '../supabase'
 
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
@@ -78,7 +78,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-        <button class="btn btn-sm btn-primary">+ Nouvelle réalisation</button>
+        <a class="nav-link" href="#realisations">+ Nouvelles Réalisations</a>
       </div>
       <div class="card-body">
         <p v-if="chargement" class="text-center text-muted">Chargement des données...</p>
