@@ -1,7 +1,6 @@
 // Import de la fonction pour crée la connexion avec supa
 import { createClient } from '@supabase/supabase-js'
 
-// récupération des ID stock dans le .env
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 

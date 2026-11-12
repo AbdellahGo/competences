@@ -9,7 +9,6 @@ const supabase = createClient(supabaseUrl, supabaseKey)
 
 // 2. États de la page
 const utilisateur = ref(null)
-const messageEtat = ref('En attente de connexion...')
 
 // Les listes issues de la base de données
 const listeCompetences = ref([])
@@ -32,8 +31,6 @@ const form = reactive({
 
 // 4. Connexion et récupération des données
 onMounted(async () => {
-  messageEtat.value = 'Connexion en cours avec collab@s11.fr...'
-
   //MODIFIER POUR QUAND LOGIN FONCTIONNERA
   
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -42,12 +39,11 @@ onMounted(async () => {
   })
 
   if (authError) {
-    messageEtat.value = 'Erreur de connexion : ' + authError.message
+    alert('Erreur de connexion : ' + authError.message)
     return
   }
   
   utilisateur.value = authData.user
-  messageEtat.value = 'Chargement des données...'
 
   // Récupération des catégories
   const { data: catData, error: catError } = await supabase.from('categorie').select('*')
@@ -56,10 +52,9 @@ onMounted(async () => {
   // Récupération des compétences
   const { data: compData, error: compError } = await supabase.from('competence').select('*')
   if (compError) {
-    messageEtat.value = 'Erreur chargement : ' + compError.message
+    alert('Erreur chargement : ' + compError.message)
   } else {
     listeCompetences.value = compData
-    messageEtat.value = `Connecté. ${compData.length} compétences prêtes.`
   }
 })
 
@@ -100,8 +95,6 @@ const enregistrerRealisation = async () => {
     return
   }
 
-  messageEtat.value = 'Enregistrement en cours...'
-
   // A. Insertion Situation
   const { data: situationData, error: sitError } = await supabase
     .from('situation')
@@ -116,7 +109,7 @@ const enregistrerRealisation = async () => {
     }]).select() 
 
   if (sitError) {
-    messageEtat.value = 'Erreur (Situation) : ' + sitError.message
+    alert('Erreur (Situation) : ' + sitError.message)
     return
   }
 
@@ -131,11 +124,10 @@ const enregistrerRealisation = async () => {
   const { error: valError } = await supabase.from('valider').insert(liaisons)
 
   if (valError) {
-    messageEtat.value = 'Erreur (Liaison) : ' + valError.message
+    alert('Erreur (Liaison) : ' + valError.message)
     return
   }
 
-  messageEtat.value = `Succès ! Situation n°${idSit} enregistrée.`
   alert("Réalisation ajoutée avec succès !")
   
   // Reset tout
@@ -154,9 +146,6 @@ const enregistrerRealisation = async () => {
 <template>
   <div>
     <h2>Nouvelle Réalisation</h2>
-    <div style="border: 1px solid black; padding: 10px; margin-bottom: 20px;">
-      <strong>Statut : </strong> {{ messageEtat }}
-    </div>
 
     <div v-if="utilisateur">
       <form @submit.prevent="enregistrerRealisation">
