@@ -1,14 +1,22 @@
 <script setup>
 import { ref } from "vue"
 import { loginschema } from '../schemas/AuthSchemas'
+import { supabase } from '../lib/supabase'
 
 const email = ref("")
 const password = ref("")
-
 const errors = ref()
+const authError = ref("")
+const isSubmitting = ref(false)
 
-const handlelogin = () => {
+const roleRoutes = {
+  collaborateur: '/collaborateur',
+  rh: '/rh',
+}
+
+const handlelogin = async () => {
   errors.value = {}
+  authError.value = ''
 
   const result = loginschema.safeParse({
     email: email.value,
@@ -17,7 +25,6 @@ const handlelogin = () => {
 
   if (!result.success) {
     const fieldErrors = result.error.flatten().fieldErrors
-    console.log(fieldErrors);
 
     errors.value = {
       email: fieldErrors.email?.[0],
@@ -25,8 +32,35 @@ const handlelogin = () => {
     }
 
     return
-  } 
-  email.value = '', password.value = ''
+  }
+
+  isSubmitting.value = true
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: result.data.email,
+    password: result.data.password,
+  })
+
+  isSubmitting.value = false
+
+  if (error) {
+    authError.value = error.message
+    return
+  }
+
+  const role = String(
+    data.user.role ?? ''
+  ).trim().toLowerCase()
+
+  const destination = roleRoutes[role]
+
+  if (!destination) {
+    authError.value = 'Votre compte ne possède pas un rôle valide.'
+    await supabase.auth.signOut()
+    return
+  }
+
+  window.location.assign(destination)
 }
 </script>
 
@@ -43,6 +77,10 @@ const handlelogin = () => {
     </div>
 
     <form @submit.prevent="handlelogin">
+      <p v-if="authError" role="alert">
+        {{ authError }}
+      </p>
+
       <div>
         <label for="email">Email</label>
         <input id="email" v-model="email" type="email" placeholder="prenom.nom@gmail.com" />
@@ -60,7 +98,9 @@ const handlelogin = () => {
         </p>
       </div>
 
-      <button type="submit">Se connecter</button>
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Connexion…' : 'Se connecter' }}
+      </button>
     </form>
   </div>
 </template>
