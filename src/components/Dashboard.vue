@@ -32,7 +32,7 @@ onMounted(async () => {
       <div class="navbar-nav ms-auto">
         <a class="nav-link active" href="#">Accueil</a>
         <a class="nav-link" href="#">Compétences</a>
-        <a class="nav-link" href="#realisations">Réalisations</a>
+        <a class="nav-link" href="#">Réalisations</a>
         <a class="nav-link" href="#">Mon Profil</a>
       </div>
     </div>
@@ -78,7 +78,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-        <button class="btn btn-sm btn-primary">+ Nouvelle réalisation</button>
+        <a class="nav-link" href="#realisations">+ Nouvelles Réalisations</a>
       </div>
       <div class="card-body">
         <p v-if="chargement" class="text-center text-muted">Chargement des données...</p>
