@@ -1,18 +1,19 @@
 <script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import Dashboard from './components/Dashboard.vue'
 import FormulaireRealisation from './components/FormulaireRealisation.vue'
+
+const page = ref(window.location.hash === '#realisations' ? 'realisations' : 'dashboard')
+
+const updatePage = () => {
+  page.value = window.location.hash === '#realisations' ? 'realisations' : 'dashboard'
+}
+
+onMounted(() => window.addEventListener('hashchange', updatePage))
+onBeforeUnmount(() => window.removeEventListener('hashchange', updatePage))
 </script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
-  
-  <hr>
-  
-  <!-- Affichage de ta page de test ici -->
-  <FormulaireRealisation />
+  <Dashboard v-if="page === 'dashboard'" />
+  <FormulaireRealisation v-else-if="page === 'realisations'" />
 </template>
-
-<style scoped></style>
