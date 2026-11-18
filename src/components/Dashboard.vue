@@ -4,22 +4,18 @@ import { supabase } from '../supabase'
 
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
-const nbProfils = ref(0)
 const dernieresCompetences = ref([])
 const chargement = ref(true)
 
 onMounted(async () => {
-  const { data: compData } = await supabase.from('competences').select('*')
+  const { data: compData } = await supabase.from('competence').select('*')
   if (compData) {
     nbCompetences.value = compData.length
     dernieresCompetences.value = compData
   }
 
-  const { data: realData } = await supabase.from('realisations').select('id')
+  const { data: realData } = await supabase.from('situation').select('id_situation')
   if (realData) nbRealisations.value = realData.length
-
-  const { data: profData } = await supabase.from('profiles').select('id')
-  if (profData) nbProfils.value = profData.length
 
   chargement.value = false
 })
@@ -61,15 +57,6 @@ onMounted(async () => {
           <div class="card-body">
             <h5 class="card-title text-muted">Réalisations</h5>
             <p class="display-5 fw-bold text-success mb-0">{{ nbRealisations }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card text-center shadow-sm border-0">
-          <div class="card-body">
-            <h5 class="card-title text-muted">Utilisateurs</h5>
-            <p class="display-5 fw-bold text-dark mb-0">{{ nbProfils }}</p>
           </div>
         </div>
       </div>
