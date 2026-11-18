@@ -1,53 +1,59 @@
 import { supabase } from '../supabase'
 
 /**
- * On récup les infos d'un user précis grâce à l'id
- * @param {number} idUtilisateur - ID entier du user
+ * On récup les infos du user actuellement connecté via Supabase Auth
  */
-export async function getUtilisateurById(idUtilisateur) {
-    const { data, error } = await supabase
-        .from('Utilisateur') // Nom exact de ta table
-        .select('id_utilisateur, nom, prenom, authentification, role') // colonnes à récup (Sauf MDP par sécu)
-        .eq('id_utilisateur', idUtilisateur) // condition : Where id_utilisateur = idUtilisateur
-        .single() // Indique qu'on attend un seul résultat (un objet) et pas une liste
+export async function getUtilisateurConnecte() {
+    const { data: { user }, error } = await supabase.auth.getUser()
 
     // Si supabase renvoie une erreur, on l'envoie au composant qui a appelé la fonction
     if (error) {
         throw error
     }
-    return data
+    if (!user) {
+        throw new Error("Aucun utilisateur connecté.")
+    }
+
+    // Dans Supabase Auth, nom et prenom sont stockés dans user.user_metadata
+    return {
+        id: user.id,
+        email: user.email,
+        nom: user.user_metadata?.nom || '',
+        prenom: user.user_metadata?.prenom || '',
+        role: user.role || ''
+    }
 }
 
 /**
- * met à jour les variables du profil du user
- * @param {number} idUtilisateur - ID entier du user à modif
- * @param {object} nouvellesDonnees - Objet contenant {nom, prenom, authentification, MDP}
+ * met à jour les variables du profil du user connecté
+ * @param {object} nouvellesDonnees - Objet contenant {nom, prenom, email, MDP}
  */
-export async function updateProfilUtilisateur(idUtilisateur, nouvellesDonnees) {
-    // On prépare les champs obligatoires à mettre à jour
+export async function updateProfilUtilisateur(nouvellesDonnees) {
+    // On prépare les champs obligatoires à mettre à jour dans user_metadata
     const donneesAMettreAJour = {
-        nom: nouvellesDonnees.nom,
-        prenom: nouvellesDonnees.prenom,
-        authentification: nouvellesDonnees.authentification
+        data: {
+            nom: nouvellesDonnees.nom,
+            prenom: nouvellesDonnees.prenom
+        }
+    }
+
+    // Si l'email a été modifié, on l'ajoute à la mise à jour
+    if (nouvellesDonnees.email && nouvellesDonnees.email.trim() !== '') {
+        donneesAMettreAJour.email = nouvellesDonnees.email.trim()
     }
 
     // On ajoute le mdp uniquement si le user en tape un nouveau
     // (.trim() enlève les espaces inutiles au début et à la fin)
     if (nouvellesDonnees.MDP && nouvellesDonnees.MDP.trim() !== '') {
-        donneesAMettreAJour.MDP = nouvellesDonnees.MDP
+        donneesAMettreAJour.password = nouvellesDonnees.MDP
     }
 
-    // Envoie de la requête UPDATE à supabase
-    const { data, error } = await supabase
-        .from('Utilisateur')
-        .update(donneesAMettreAJour) // nouvelle data
-        .eq('id_utilisateur', idUtilisateur) // Condition : Where id_utilisateur = idUtilisateur
-        .select() // demande à supabase de renvoyer la ligne modifiée
-        .single()
+    // Envoie de la requête UPDATE à supabase Auth
+    const { data, error } = await supabase.auth.updateUser(donneesAMettreAJour)
 
     if (error) {
         throw error
     }
 
-    return data
+    return data.user
 }

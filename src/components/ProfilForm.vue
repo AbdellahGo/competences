@@ -17,13 +17,12 @@
       </div>
 
       <div class="champ">
-        <label for="authentification">Identifiant / Email</label>
-        <input id="authentification" v-model="formulaire.authentification" type="text" required />
+        <label for="email">Email</label>
+        <input id="email" v-model="formulaire.email" type="email" required />
       </div>
 
       <div class="champ">
         <label for="role">Rôle</label>
-        <!-- disabled empêche l'utilisateur de modifier son propre rôle -->
         <input id="role" v-model="formulaire.role" type="text" disabled />
       </div>
 
@@ -50,20 +49,12 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getUtilisateurById, updateProfilUtilisateur } from '../services/utilisateurService'
-
-// L'ID est bien un Number (INT) comme dans ta table SQL
-const props = defineProps({
-  idUtilisateur: {
-    type: Number,
-    required: true
-  }
-})
+import { getUtilisateurConnecte, updateProfilUtilisateur } from '../services/utilisateurService'
 
 const formulaire = ref({
   nom: '',
   prenom: '',
-  authentification: '',
+  email: '',
   role: '',
   MDP: ''
 })
@@ -75,13 +66,13 @@ const messageErreur = ref('')
 
 onMounted(async () => {
   try {
-    const utilisateur = await getUtilisateurById(props.idUtilisateur)
+    const utilisateur = await getUtilisateurConnecte()
     formulaire.value.nom = utilisateur.nom
     formulaire.value.prenom = utilisateur.prenom
-    formulaire.value.authentification = utilisateur.authentification
+    formulaire.value.email = utilisateur.email
     formulaire.value.role = utilisateur.role
   } catch (erreur) {
-    messageErreur.value = "Impossible de récupérer les informations du profil."
+    messageErreur.value = "Impossible de récupérer le profil (assure-toi d'être connecté)."
     console.error("Erreur lors du chargement :", erreur)
   } finally {
     chargement.value = false
@@ -94,11 +85,11 @@ async function sauvegarderModifications() {
   messageErreur.value = ''
 
   try {
-    await updateProfilUtilisateur(props.idUtilisateur, formulaire.value)
+    await updateProfilUtilisateur(formulaire.value)
     formulaire.value.MDP = ''
     messageSucces.value = "Votre profil a été mis à jour avec succès !"
   } catch (erreur) {
-    messageErreur.value = "Une erreur est survenue lors de la sauvegarde."
+    messageErreur.value = erreur.message || "Une erreur est survenue lors de la sauvegarde."
     console.error("Erreur lors de la sauvegarde :", erreur)
   } finally {
     enCoursDeSauvegarde.value = false

@@ -19,7 +19,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updatePage))
   <FormulaireRealisation v-else-if="page === 'realisations'" />
 
   <!-- Ethan - Test de fonctionnalité -->
-  <main v-else-if="page === 'profil'">
+  <main>
     <ProfilForm :idUtilisateur="1" />
   </main>
   <!-- Ethan - Fin de Test de fonctionnalité -->
