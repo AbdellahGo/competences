@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from "vue"
-import { loginschema } from '../schemas/AuthSchemas'
-import { supabase } from '../lib/supabase'
+import { loginschema } from '../../schemas/AuthSchemas'
+import { supabase } from '../../lib/supabase'
 
 const email = ref("")
 const password = ref("")
