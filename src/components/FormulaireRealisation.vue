@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { createClient } from '@supabase/supabase-js'
 
 // 1. Initialisation de Supabase
@@ -16,7 +16,8 @@ const listeCategories = ref([])
 
 // Filtres
 const recherche = ref('')
-const categorieSelectionnee = ref('') // Stocke l'ID de la catégorie choisie dans le menu déroulant
+const blocSelectionne = ref('') // Niveau 1
+const categorieSelectionnee = ref('') // Niveau 2
 
 // 3. Modèle du formulaire
 const form = reactive({
@@ -31,8 +32,6 @@ const form = reactive({
 
 // 4. Connexion et récupération des données
 onMounted(async () => {
-  //MODIFIER POUR QUAND LOGIN FONCTIONNERA
-  
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
     email: 'collab@s11.fr',
     password: 'Collab123'
@@ -45,11 +44,11 @@ onMounted(async () => {
   
   utilisateur.value = authData.user
 
-  // Récupération des catégories
+  // Récupération de TOUTES les catégories
   const { data: catData, error: catError } = await supabase.from('categorie').select('*')
   if (!catError) listeCategories.value = catData
 
-  // Récupération des compétences
+  // Récupération de TOUTES les compétences
   const { data: compData, error: compError } = await supabase.from('competence').select('*')
   if (compError) {
     alert('Erreur chargement : ' + compError.message)
@@ -58,32 +57,68 @@ onMounted(async () => {
   }
 })
 
-// 5. Filtrage (Menu déroulant + Recherche textuelle)
+// --- GESTION DES LISTES DEROULANTES ---
+
+// Réinitialiser la catégorie si on change le bloc parent
+watch(blocSelectionne, () => {
+  categorieSelectionnee.value = ''
+})
+
+// Liste des Blocs (Catégories racines)
+const listeBlocsPrincipaux = computed(() => {
+  return listeCategories.value.filter(cat => cat.id_categorie1 === null)
+})
+
+// Liste des Catégories (Niveau 2), filtrée selon le bloc choisi
+const listeSousCategories = computed(() => {
+  let sousCats = listeCategories.value.filter(cat => cat.id_categorie1 !== null)
+  if (blocSelectionne.value !== '') {
+    sousCats = sousCats.filter(cat => cat.id_categorie1 === blocSelectionne.value)
+  }
+  return sousCats
+})
+
+// 5. Filtrage final des compétences
 const competencesFiltrees = computed(() => {
-  // A. On ajoute le nom de la catégorie à chaque compétence
+  // A. On enrichit la compétence avec sa catégorie et son bloc parent
   let resultat = listeCompetences.value.map(comp => {
-    const cat = listeCategories.value.find(c => c.id_categorie === comp.id_categorie)
+    const sousCat = listeCategories.value.find(c => c.id_categorie === comp.id_categorie)
+    const idBlocParent = (sousCat && sousCat.id_categorie1) ? sousCat.id_categorie1 : null
+
     return {
       ...comp,
-      nom_categorie: cat ? cat.nom : 'Non classée',
-      code_categorie: cat ? cat.code : ''
+      nom_sous_categorie: sousCat ? sousCat.nom : 'Non classée',
+      code_sous_categorie: sousCat ? sousCat.code : '',
+      id_bloc_parent: idBlocParent
     }
   })
 
-  // B. Filtre par le menu déroulant des catégories
+  // B. Filtre par Catégorie (Niveau 2)
   if (categorieSelectionnee.value !== '') {
     resultat = resultat.filter(comp => comp.id_categorie === categorieSelectionnee.value)
+  } 
+  // C. Sinon, Filtre par Bloc (Niveau 1)
+  else if (blocSelectionne.value !== '') {
+    resultat = resultat.filter(comp => comp.id_bloc_parent === blocSelectionne.value)
   }
 
-  // C. Filtre par le texte de la barre de recherche
+  // D. Filtre par texte (Recherche)
   if (recherche.value !== '') {
     const terme = recherche.value.toLowerCase()
     resultat = resultat.filter(comp => 
       (comp.code && comp.code.toLowerCase().includes(terme)) || 
       (comp.nom && comp.nom.toLowerCase().includes(terme)) ||
-      (comp.nom_categorie && comp.nom_categorie.toLowerCase().includes(terme))
+      (comp.nom_sous_categorie && comp.nom_sous_categorie.toLowerCase().includes(terme))
     )
   }
+
+  // E. TRI FINAL PAR CODE (Ordre croissant : 1.1.1, 1.1.2, 1.1.3...)
+  resultat.sort((a, b) => {
+    if (!a.code) return 1; // Si pas de code, on met à la fin
+    if (!b.code) return -1;
+    // localeCompare avec { numeric: true } gère parfaitement les nombres dans les chaînes
+    return a.code.localeCompare(b.code, undefined, { numeric: true });
+  })
 
   return resultat
 })
@@ -95,7 +130,7 @@ const enregistrerRealisation = async () => {
     return
   }
 
-  // A. Insertion Situation
+  // Insertion Situation
   const { data: situationData, error: sitError } = await supabase
     .from('situation')
     .insert([{
@@ -115,7 +150,7 @@ const enregistrerRealisation = async () => {
 
   const idSit = situationData[0].id_situation
 
-  // B. Insertion Liaisons (Valider)
+  // Insertion Liaisons
   const liaisons = form.competencesSelect.map(idComp => ({
     id_situation: idSit,
     id_competence: idComp
@@ -130,7 +165,7 @@ const enregistrerRealisation = async () => {
 
   alert("Réalisation ajoutée avec succès !")
   
-  // Reset tout
+  // Reset
   form.type = ''
   form.nom = ''
   form.description = ''
@@ -139,7 +174,8 @@ const enregistrerRealisation = async () => {
   form.source = ''
   form.competencesSelect = []
   recherche.value = '' 
-  categorieSelectionnee.value = '' // On remet le select sur "Toutes les catégories"
+  blocSelectionne.value = '' 
+  categorieSelectionnee.value = ''
 }
 </script>
 
@@ -183,29 +219,42 @@ const enregistrerRealisation = async () => {
         </div>
         <br/>
 
-        <!-- Section 6 : Compétences -->
+        <!-- Section 6 : Compétences avec doubles filtres -->
         <div>
           <label><strong>6. Compétences mobilisées * :</strong></label><br/>
           
-          <!-- Ligne des filtres : Recherche + Select Catégorie -->
-          <div style="margin-bottom: 10px;">
+          <div style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
+            
+            <!-- Barre de recherche -->
             <input 
               type="text" 
               v-model="recherche" 
               placeholder="Rechercher (ex: web...)" 
-              style="width: 250px; margin-right: 10px;" 
+              style="width: 300px; padding: 4px;" 
             />
             
-            <select v-model="categorieSelectionnee" style="width: 250px; padding: 2px;">
-              <option value="">-- Toutes les catégories --</option>
-              <option v-for="cat in listeCategories" :key="cat.id_categorie" :value="cat.id_categorie">
-                {{ cat.code }} - {{ cat.nom }}
-              </option>
-            </select>
+            <!-- Les deux listes déroulantes -->
+            <div style="display: flex; gap: 15px;">
+              
+              <select v-model="blocSelectionne" style="width: 280px; padding: 4px;">
+                <option value="">-- Tous les Blocs --</option>
+                <option v-for="bloc in listeBlocsPrincipaux" :key="bloc.id_categorie" :value="bloc.id_categorie">
+                  Bloc {{ bloc.code }} : {{ bloc.nom }}
+                </option>
+              </select>
+
+              <select v-model="categorieSelectionnee" style="width: 300px; padding: 4px;">
+                <option value="">-- Toutes les Catégories --</option>
+                <option v-for="cat in listeSousCategories" :key="cat.id_categorie" :value="cat.id_categorie">
+                  {{ cat.code }} - {{ cat.nom }}
+                </option>
+              </select>
+
+            </div>
           </div>
 
           <!-- Liste des compétences avec scroll -->
-          <div style="border: 1px solid #ccc; padding: 10px; width: 510px; max-height: 250px; overflow-y: auto;">
+          <div style="border: 1px solid #ccc; padding: 10px; width: 620px; max-height: 350px; overflow-y: auto;">
             
             <div v-if="listeCompetences.length === 0" style="color: gray; font-style: italic;">
               Chargement ou base de données vide...
@@ -215,15 +264,16 @@ const enregistrerRealisation = async () => {
               Aucune compétence ne correspond à vos filtres.
             </div>
 
-            <div v-for="comp in competencesFiltrees" :key="comp.id_competence" style="margin-bottom: 8px;">
-              <label style="cursor: pointer;">
-                <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect" />
-                <strong>{{ comp.code }}</strong> - {{ comp.nom }}
+            <div v-for="comp in competencesFiltrees" :key="comp.id_competence" style="margin-bottom: 12px;">
+              <label style="cursor: pointer; display: flex; align-items: flex-start;">
+                <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect" style="margin-top: 3px; margin-right: 8px;" />
+                <div>
+                  <strong>{{ comp.code }}</strong> - {{ comp.nom }}<br/>
+                  <span style="color: #666; font-size: 0.85em; font-style: italic;">
+                    ↳ {{ comp.code_sous_categorie }} {{ comp.nom_sous_categorie }}
+                  </span>
+                </div>
               </label>
-              <br/>
-              <em style="color: #666; font-size: 0.85em; margin-left: 25px;">
-                (Catégorie : {{ comp.code_categorie }} {{ comp.nom_categorie }})
-              </em>
             </div>
             
           </div>
