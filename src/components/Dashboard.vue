@@ -37,13 +37,30 @@ onMounted(async () => {
 <template>
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="#">Suivi Compétences</a>
+      <RouterLink class="navbar-brand fw-bold" to="/collaborateur">
+        Suivi Compétences
+      </RouterLink>
+
       <div class="navbar-nav ms-auto">
-        <a class="nav-link active" href="#">Accueil</a>
-        <a class="nav-link" href="#">Compétences</a>
-        <a class="nav-link" href="#">Réalisations</a>
-        <a class="nav-link" href="#">Mon Profil</a>
-        <button class="nav-link btn btn-link" type="button" @click="logout">Se déconnecter</button>
+        <RouterLink class="nav-link" to="/collaborateur">
+          Accueil
+        </RouterLink>
+
+        <RouterLink class="nav-link" to="/competences">
+          Compétences
+        </RouterLink>
+
+        <RouterLink class="nav-link" to="/realisations">
+          Réalisations
+        </RouterLink>
+
+        <RouterLink class="nav-link" to="/profil">
+          Mon Profil
+        </RouterLink>
+
+        <bouton @click.prevent="logout">
+          Deconnection
+        </bouton>
       </div>
     </div>
   </nav>
@@ -79,7 +96,9 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-        <RouterLink to="newrealisations" class="nav-link">+ Nouvelles Réalisations</RouterLink>
+          <RouterLink class="nav-link" to="/collaborateur/newrealisations">
+          + Nouvelles Réalisations
+        </RouterLink>
       </div>
       <div class="card-body">
         <p v-if="chargement" class="text-center text-muted">Chargement des données...</p>

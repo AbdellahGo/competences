@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from "vue"
-import { useRouter } from "vue-router"
 import { loginschema } from '../../schemas/AuthSchemas'
 import { supabase } from '../../lib/supabase'
+import { useRouter } from 'vue-router'
 
 const email = ref("")
 const password = ref("")
@@ -62,7 +62,7 @@ const handlelogin = async () => {
     return
   }
 
-  await router.push(destination)
+ await router.push(destination)
 }
 </script>
 
