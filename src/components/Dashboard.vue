@@ -44,10 +44,6 @@ onMounted(async () => {
         <RouterLink class="nav-link" to="/profil">
           Mon Profil
         </RouterLink>
-
-        <RouterLink class="nav-link" to="/login">
-          Login
-        </RouterLink>
       </div>
     </div>
   </nav>
@@ -83,7 +79,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-          <RouterLink class="nav-link" to="/realisations">
+          <RouterLink class="nav-link" to="/collaborateur/realisations">
           + Nouvelles Réalisations
         </RouterLink>
       </div>

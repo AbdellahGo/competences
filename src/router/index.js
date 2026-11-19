@@ -54,7 +54,7 @@ const routes = [
   },
 
   {
-    path: '/realisations',
+    path: '/collaborateur/realisations',
     name: 'realisations',
     component: FormulaireRealisation,
     meta: {
