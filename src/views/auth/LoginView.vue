@@ -9,12 +9,12 @@ const password = ref("")
 const errors = ref()
 const authError = ref("")
 const isSubmitting = ref(false)
+const router = useRouter()
 
 const roleRoutes = {
   collaborateur: '/collaborateur',
   rh: '/rh',
 }
-const router = useRouter()
 
 const handlelogin = async () => {
   errors.value = {}

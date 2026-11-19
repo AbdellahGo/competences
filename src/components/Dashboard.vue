@@ -1,11 +1,24 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter, RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 
+const router = useRouter()
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
 const dernieresCompetences = ref([])
 const chargement = ref(true)
+
+const logout = async () => {
+  const { error } = await supabase.auth.signOut()
+
+  if (error) {
+    alert('Erreur lors de la déconnexion : ' + error.message)
+    return
+  }
+
+  await router.push({ name: 'login' })
+}
 
 onMounted(async () => {
   const { data: compData } = await supabase.from('competence').select('*')
@@ -44,6 +57,10 @@ onMounted(async () => {
         <RouterLink class="nav-link" to="/profil">
           Mon Profil
         </RouterLink>
+
+        <bouton @click.prevent="logout">
+          Deconnection
+        </bouton>
       </div>
     </div>
   </nav>
@@ -79,7 +96,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-          <RouterLink class="nav-link" to="/collaborateur/realisations">
+          <RouterLink class="nav-link" to="/collaborateur/newrealisations">
           + Nouvelles Réalisations
         </RouterLink>
       </div>
