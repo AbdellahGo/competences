@@ -1,15 +1,12 @@
 import { createRouter, createWebHistory } from "vue-router"
-import { supabase } from "@/lib/supabase"
+import { supabase } from '../lib/supabase'
 
 import LoginView from "@/views/auth/LoginView.vue"
 import Dashboard from "@/components/Dashboard.vue"
 import FormulaireRealisation from "@/components/FormulaireRealisation.vue"
-<<<<<<< HEAD
 
 
 // Replace these imports with your real components
-=======
->>>>>>> main
 import Competences from "@/components/Competences.vue"
 import Profil from "@/components/Profil.vue"
 
