@@ -13,6 +13,10 @@ const supabase = createClient(supabaseUrl, supabaseKey)
 // 2. Initialisation des variables
 const listeCompetences = ref([])
 const listeCategories = ref([])
+const blocSelectionne = ref([])
+const categorieSelectionne = ref([])
+const categoriesOuvertes = ref ([])
+const competenceSelectionne = ref([])
 
 // 3. On utilise onMounted pour exécuter le code au chargement de la page
 onMounted(async () => {
@@ -34,13 +38,34 @@ onMounted(async () => {
 
 <template>
 
-<table>
-    <thead>
-        <th></th>
-    </thead>
-    <tbody>
+<div class="inputComp">
 
-    </tbody>
-</table>
+    <div class="inputCompBloc">
+        <select name="CompBloc" id="CompBloc" v-model="blocSelectionne">
+            <option value="">Choisissez un Bloc</option>
+            <option v-for="bloc in listeBlocs" :key="bloc.id.categorie" :value="bloc.id.categorie">{{ bloc.code }} - {{ bloc.nom }}</option>
+        </select>
+    </div>
+
+    <div class="inputCategorie">
+
+    </div>
+
+    <div class="inputCompetence">
+
+    </div>
+
+</div>
+
+<div class="tableauCompetence">
+    <table>
+        <thead>
+            <th></th>
+        </thead>
+        <tbody>
+
+        </tbody>
+    </table>
+</div>
 
 </template>
