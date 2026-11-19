@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { supabase } from '../supabase'
+import { supabase } from '../lib/supabase'
 
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
@@ -29,7 +29,8 @@ onMounted(async () => {
         <a class="nav-link active" href="#">Accueil</a>
         <a class="nav-link" href="#">Compétences</a>
         <a class="nav-link" href="#">Réalisations</a>
-        <a class="nav-link" href="#mon-profil">Mon Profil</a>
+        <RouterLink class="nav-link" to="/mon-profil">Mon Profil</RouterLink>
+        <RouterLink class="nav-link" to="/login">login</RouterLink>
       </div>
     </div>
   </nav>

@@ -1,4 +1,4 @@
-import { supabase } from '../supabase'
+import { supabase } from '../lib/supabase'
 
 /**
  * On récup les infos du user actuellement connecté via Supabase Auth
