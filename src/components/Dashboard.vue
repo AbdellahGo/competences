@@ -1,11 +1,24 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter, RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 
+const router = useRouter()
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
 const dernieresCompetences = ref([])
 const chargement = ref(true)
+
+const logout = async () => {
+  const { error } = await supabase.auth.signOut()
+
+  if (error) {
+    alert('Erreur lors de la déconnexion : ' + error.message)
+    return
+  }
+
+  await router.push({ name: 'login' })
+}
 
 onMounted(async () => {
   const { data: compData } = await supabase.from('competence').select('*')
@@ -30,7 +43,7 @@ onMounted(async () => {
         <a class="nav-link" href="#">Compétences</a>
         <a class="nav-link" href="#">Réalisations</a>
         <a class="nav-link" href="#">Mon Profil</a>
-        <a class="nav-link" href="#">login</a>
+        <button class="nav-link btn btn-link" type="button" @click="logout">Se déconnecter</button>
       </div>
     </div>
   </nav>
@@ -66,7 +79,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-        <a class="nav-link" href="#realisations">+ Nouvelles Réalisations</a>
+        <RouterLink to="newrealisations" class="nav-link">+ Nouvelles Réalisations</RouterLink>
       </div>
       <div class="card-body">
         <p v-if="chargement" class="text-center text-muted">Chargement des données...</p>

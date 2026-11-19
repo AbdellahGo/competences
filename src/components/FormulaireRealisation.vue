@@ -1,11 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
-import { createClient } from '@supabase/supabase-js'
-
-// 1. Initialisation de Supabase
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-const supabase = createClient(supabaseUrl, supabaseKey)
+import { supabase } from '../lib/supabase'
 
 // 2. États de la page
 const utilisateur = ref(null)
@@ -32,13 +27,10 @@ const form = reactive({
 
 // 4. Connexion et récupération des données
 onMounted(async () => {
-  const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-    email: 'collab@s11.fr',
-    password: 'Collab123'
-  })
+  const { data: authData, error: authError } = await supabase.auth.getUser()
 
-  if (authError) {
-    alert('Erreur de connexion : ' + authError.message)
+  if (authError || !authData.user) {
+    alert('Votre session a expiré. Veuillez vous reconnecter.')
     return
   }
   

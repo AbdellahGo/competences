@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from "vue"
+import { useRouter } from "vue-router"
 import { loginschema } from '../../schemas/AuthSchemas'
 import { supabase } from '../../lib/supabase'
 
@@ -8,6 +9,7 @@ const password = ref("")
 const errors = ref()
 const authError = ref("")
 const isSubmitting = ref(false)
+const router = useRouter()
 
 const roleRoutes = {
   collaborateur: '/collaborateur',
@@ -60,7 +62,7 @@ const handlelogin = async () => {
     return
   }
 
-  window.location.assign(destination)
+  await router.push(destination)
 }
 </script>
 
