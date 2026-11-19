@@ -33,7 +33,7 @@ onMounted(async () => {
         <a class="nav-link active" href="#">Accueil</a>
         <a class="nav-link" href="#">Compétences</a>
         <a class="nav-link" href="#">Réalisations</a>
-        <a class="nav-link" href="#">Mon Profil</a>
+        <a class="nav-link" href="#mon-profil">Mon Profil</a>
       </div>
     </div>
   </nav>
