@@ -4,6 +4,9 @@ import { supabase } from '../lib/supabase'
 import LoginView from "@/views/auth/LoginView.vue"
 import Dashboard from "@/components/Dashboard.vue"
 
+import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
+import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
+
 import Realisations from "@/components/Realisations/Realisations.vue"
 import VoirRealisation from "@/components/Realisations/voirRealisation.vue"
 import ModifierRealisation from "@/components/Realisations/modifierRealisation.vue"
@@ -29,6 +32,7 @@ const routes = [
     }
   },
 
+  // ? collaborateur routes
   {
     path: '/collaborateur',
     name: 'collaborateur-dashboard',
@@ -38,17 +42,6 @@ const routes = [
       roles: ['collaborateur']
     }
   },
-
-  {
-    path: '/rh',
-    name: 'rh-dashboard',
-    component: Dashboard,
-    meta: {
-      requiresAuth: true,
-      roles: ['rh']
-    }
-  },
-
   {
     path: '/competences',
     name: 'competences',
@@ -95,6 +88,26 @@ const routes = [
     meta: {
       requiresAuth: true,
       roles: ['collaborateur']
+    }
+  },
+
+  //? RH routes
+  {
+    path: '/rh',
+    name: 'rh-dashboard',
+    component: RhDashboard,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+  {
+    path: '/rh/collaborateur',
+    name: 'collaborateur-rh-dashboard',
+    component: Collaborateurs,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
     }
   },
 
