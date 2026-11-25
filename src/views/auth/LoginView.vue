@@ -50,11 +50,18 @@ const handlelogin = async () => {
     return
   }
 
-  const role = String(
-    data.user.role ?? ''
-  ).trim().toLowerCase()
+  // Le rôle vient de la même propriété que dans le garde du routeur ; on retire les espaces
+  // superflus et on le met en minuscules pour que les deux vérifications l'interprètent pareil.
+  let role = ''
+  if (data.user && data.user.role) {
+    role = String(data.user.role).trim().toLowerCase()
+  }
 
-  const destination = roleRoutes[role]
+  // N'accepte que les rôles explicitement associés à une destination.
+  let destination = null
+  if (Object.prototype.hasOwnProperty.call(roleRoutes, role)) {
+    destination = roleRoutes[role]
+  }
 
   if (!destination) {
     authError.value = 'Votre compte ne possède pas un rôle valide.'
