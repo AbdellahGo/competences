@@ -86,38 +86,49 @@ const routes = [
   }
 ]
 
+const roleHomeRoutes = {
+  collaborateur: '/collaborateur',
+  rh: '/rh'
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes
 })
 
+// Ce garde protège la navigation côté client.
 router.beforeEach(async (to) => {
-  const {
-    data: { session }
-  } = await supabase.auth.getSession()
+  const sessionResult = await supabase.auth.getSession()
+  const session = sessionResult.data.session
+  let role = ''
 
-  if (to.meta.guestOnly && session) {
-    return '/collaborateur'
+  // Le rôle applicatif est fourni par Supabase dans user.role, pas dans user_metadata.role.
+  if (session && session.user && session.user.role) {
+    role = String(session.user.role).trim().toLowerCase()
   }
 
-  if (to.meta.requiresAuth && !session) {
-    return '/login'
+  // Seuls les rôles connus ont une page d'accueil de repli.
+  let homeRoute = null
+  if (Object.prototype.hasOwnProperty.call(roleHomeRoutes, role)) {
+    homeRoute = roleHomeRoutes[role]
   }
 
-  return true
-})
-
-router.beforeEach(async (to) => {
-  const { data: { session } } = await supabase.auth.getSession()
+  if (to.meta.guestOnly && session && homeRoute) {
+    return homeRoute
+  }
 
   if (to.meta.requiresAuth && !session) {
     return { name: 'login' }
   }
 
-  if (to.meta.guestOnly && session) {
-    const destination = session.user.role === 'rh' ? 'dashboard' : 'collaborateur'
-    return { name: destination }
-  }
-})
+  // Chaque route avec meta.roles est réservée aux rôles de cette liste.
+  if (to.meta.roles && !to.meta.roles.includes(role)) {
+    if (homeRoute) {
+      return homeRoute
+    }
 
-export default router
+    return { name: 'login' }
+  }
+
+  return true
+})
