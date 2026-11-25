@@ -50,7 +50,7 @@ onMounted(async () => {
           Compétences
         </RouterLink>
 
-        <RouterLink class="nav-link" to="/realisations">
+        <RouterLink class="nav-link" to="/collaborateur/realisations">
           Réalisations
         </RouterLink>
 
