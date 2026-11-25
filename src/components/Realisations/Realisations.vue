@@ -47,9 +47,9 @@ onMounted(async () => {
 
 <template>
     <div>
-        <a href="/collaborateur">Retour</a>
+        <RouterLink to="/collaborateur">Retour</RouterLink>
         <h1>Réalisations</h1>
-        <a href="/collaborateur/newrealisations">Nouvelle réalisation</a>
+        <RouterLink to="/collaborateur/newrealisations">Nouvelle réalisation</RouterLink>
 
         <p v-if="chargement">Chargement des réalisations...</p>
         <p v-else-if="erreur">{{ erreur }}</p>
