@@ -103,14 +103,13 @@ const routes = [
   },
   {
     path: '/rh/collaborateur',
-    name: 'collaborateur-rh-dashboard',
+    name: 'rh-collaborateurs',
     component: Collaborateurs,
     meta: {
       requiresAuth: true,
       roles: ['rh']
     }
   },
-
   {
     path: '/profil',
     name: 'profil',
