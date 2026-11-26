@@ -1,63 +1,186 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { supabase } from '@/lib/supabase'
+
 import RhSideBar from '@/components/RhSideBar.vue'
 import RhNavBar from '@/components/RhNavBar.vue'
 
+// États de la page
 const search = ref('')
 const selectedFilter = ref('all')
 const currentPage = ref(1)
 const pageSize = ref(5)
 
-const isLoading = ref(false)
+const isLoading = ref(true)
 const errorMessage = ref('')
 
-const collaborators = ref([
-    {
-        id: 1,
-        name: 'Sophie Martin',
-        initials: 'SM',
-        email: 'sophie.martin@example.fr',
-        realizations: 12,
-        competences: 18,
-        color: '#eadcff'
-    },
-    {
-        id: 2,
-        name: 'Thomas Bernard',
-        initials: 'TB',
-        email: 'thomas.bernard@example.fr',
-        realizations: 9,
-        competences: 14,
-        color: '#ccf5ee'
-    },
-    {
-        id: 3,
-        name: 'Julie Petit',
-        initials: 'JP',
-        email: 'julie.petit@example.fr',
-        realizations: 8,
-        competences: 15,
-        color: '#ffe4c4'
-    },
-    {
-        id: 4,
-        name: 'Malo Dubois',
-        initials: 'MD',
-        email: 'malo.dubois@example.fr',
-        realizations: 6,
-        competences: 11,
-        color: '#fce0eb'
-    },
-    {
-        id: 5,
-        name: 'Chloé Laurent',
-        initials: 'CL',
-        email: 'chloe.laurent@example.fr',
-        realizations: 10,
-        competences: 16,
-        color: '#eadcff'
+const collaborators = ref([])
+
+const colors = [
+    '#eadcff',
+    '#ccf5ee',
+    '#ffe4c4',
+    '#fce0eb',
+    '#dce5ff'
+]
+
+// 1. Formatage du nom
+
+const formatName = (name) => {
+    return name
+        .replace(/[._-]/g, ' ')
+        .split(' ')
+        .filter(Boolean)
+        .map(word =>
+            word.charAt(0).toUpperCase() +
+            word.slice(1).toLowerCase()
+        )
+        .join(' ')
+}
+
+// Récupérer le nom et le prénom
+const getCollaboratorName = (user) => {
+    const nom = user.nom?.trim() || ''
+    const prenom = user.prenom?.trim() || ''
+
+    if (nom || prenom) {
+        return `${prenom} ${nom}`.trim()
     }
-])
+
+    // Si aucun nom n'existe, utiliser l'email
+    if (user.email) {
+        return formatName(user.email.split('@')[0])
+    }
+
+    return 'Collaborateur'
+}
+
+// 2. Génération des initiales
+
+const getInitials = (name) => {
+    return name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(word => word.charAt(0).toUpperCase())
+        .join('')
+}
+
+// 3. Récupération des collaborateurs
+
+const getCollaborators = async () => {
+    isLoading.value = true
+    errorMessage.value = ''
+
+    try {
+        const { data, error } = await supabase
+            .rpc('get_collaborators')
+
+        if (error) {
+            throw error
+        }
+
+        collaborators.value = data.map((item, index) => {
+            const name = getCollaboratorName(item)
+
+            return {
+                id: item.id,
+                name: name,
+                initials: getInitials(name),
+                email: item.email || '',
+                realizations: Number(item.realizations),
+                competences: Number(item.competences),
+                color: colors[index % colors.length]
+            }
+        })
+
+        currentPage.value = 1
+
+    } catch (error) {
+        console.error(error.message)
+
+        errorMessage.value =
+            'Impossible de récupérer les collaborateurs.'
+
+    } finally {
+        isLoading.value = false
+    }
+}
+
+// 4. Recherche et filtres
+
+const filteredCollaborators = computed(() => {
+    const query = search.value.trim().toLowerCase()
+
+    return collaborators.value.filter(collaborator => {
+
+        const matchesSearch =
+            collaborator.name.toLowerCase().includes(query) ||
+            collaborator.email.toLowerCase().includes(query)
+
+        const matchesFilter =
+            selectedFilter.value === 'all' ||
+            (
+                selectedFilter.value === 'active' &&
+                collaborator.realizations > 0
+            ) ||
+            (
+                selectedFilter.value === 'inactive' &&
+                collaborator.realizations === 0
+            )
+
+        return matchesSearch && matchesFilter
+    })
+})
+
+// 5. Pagination
+
+const totalPages = computed(() => {
+    return Math.max(
+        1,
+        Math.ceil(
+            filteredCollaborators.value.length / pageSize.value
+        )
+    )
+})
+
+const paginatedCollaborators = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    const end = start + pageSize.value
+
+    return filteredCollaborators.value.slice(start, end)
+})
+
+const nextPage = () => {
+    if (currentPage.value < totalPages.value) {
+        currentPage.value++
+    }
+}
+
+const previousPage = () => {
+    if (currentPage.value > 1) {
+        currentPage.value--
+    }
+}
+
+// 6. Réinitialisation des filtres
+
+const resetFilters = () => {
+    search.value = ''
+    selectedFilter.value = 'all'
+    currentPage.value = 1
+}
+
+// Retour à la première page après une recherche
+watch([search, selectedFilter, pageSize], () => {
+    currentPage.value = 1
+})
+
+// 7. Chargement de la page
+
+onMounted(() => {
+    getCollaborators()
+})
 </script>
 
 <template>
@@ -106,25 +229,33 @@ const collaborators = ref([
                                 </option>
                             </select>
 
-                            <button type="button">
-                                <i class="bi bi-funnel"></i>
-                                Filtres
+                            <button
+                                type="button"
+                                @click="resetFilters"
+                            >
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                                Réinitialiser
                             </button>
 
                         </div>
 
                     </div>
 
-                    <!-- Chargement et erreurs -->
-                    <p v-if="isLoading">
+                    <!-- Chargement -->
+                    <p v-if="isLoading" class="loading">
                         Chargement des collaborateurs...
                     </p>
 
-                    <p v-else-if="errorMessage" class="error" role="alert">
+                    <!-- Gestion des erreurs -->
+                    <p
+                        v-else-if="errorMessage"
+                        class="error"
+                        role="alert"
+                    >
                         {{ errorMessage }}
                     </p>
 
-                    <!-- Tableau -->
+                    <!-- Tableau des collaborateurs -->
                     <div v-else class="table-wrapper">
 
                         <table>
@@ -142,10 +273,11 @@ const collaborators = ref([
                             <tbody>
 
                                 <tr
-                                    v-for="collaborator in collaborators"
+                                    v-for="collaborator in paginatedCollaborators"
                                     :key="collaborator.id"
                                 >
 
+                                    <!-- Nom et avatar -->
                                     <td>
                                         <div class="collaborator-info">
 
@@ -165,14 +297,17 @@ const collaborators = ref([
                                         </div>
                                     </td>
 
+                                    <!-- Email -->
                                     <td>
                                         {{ collaborator.email }}
                                     </td>
 
+                                    <!-- Réalisations -->
                                     <td>
                                         {{ collaborator.realizations }}
                                     </td>
 
+                                    <!-- Compétences -->
                                     <td>
                                         <span class="competence-badge">
                                             {{ collaborator.competences }}
@@ -180,6 +315,7 @@ const collaborators = ref([
                                         </span>
                                     </td>
 
+                                    <!-- Portfolio -->
                                     <td>
                                         <RouterLink
                                             :to="`/rh/collaborateur/${collaborator.id}`"
@@ -192,7 +328,8 @@ const collaborators = ref([
 
                                 </tr>
 
-                                <tr v-if="collaborators.length === 0">
+                                <!-- Aucun résultat -->
+                                <tr v-if="filteredCollaborators.length === 0">
                                     <td colspan="5" class="empty">
                                         Aucun collaborateur trouvé.
                                     </td>
@@ -205,21 +342,36 @@ const collaborators = ref([
                     </div>
 
                     <!-- Pagination -->
-                    <div class="table-footer">
+                    <div
+                        v-if="!isLoading && !errorMessage"
+                        class="table-footer"
+                    >
 
                         <span>
-                            {{ collaborators.length }} profils affichés
+                            {{ paginatedCollaborators.length }}
+                            profils affichés sur
+                            {{ filteredCollaborators.length }}
                         </span>
 
                         <div class="pagination">
 
-                            <button :disabled="currentPage === 1">
+                            <button
+                                type="button"
+                                :disabled="currentPage === 1"
+                                @click="previousPage"
+                            >
                                 Précédent
                             </button>
 
-                            <span>Page {{ currentPage }}</span>
+                            <span>
+                                Page {{ currentPage }} sur {{ totalPages }}
+                            </span>
 
-                            <button>
+                            <button
+                                type="button"
+                                :disabled="currentPage >= totalPages"
+                                @click="nextPage"
+                            >
                                 Suivant
                             </button>
 
@@ -253,6 +405,8 @@ const collaborators = ref([
     padding: 30px;
 }
 
+/* En-tête */
+
 .page-head h1 {
     font-size: 26px;
     margin: 0;
@@ -263,6 +417,8 @@ const collaborators = ref([
     font-size: 14px;
 }
 
+/* Conteneur principal */
+
 .table-card {
     background: white;
     padding: 22px;
@@ -271,17 +427,27 @@ const collaborators = ref([
     border-radius: 14px;
 }
 
-.toolbar, .filters, .table-footer, .pagination {
+/* Recherche et filtres */
+
+.toolbar,
+.filters,
+.table-footer,
+.pagination {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-.toolbar, .table-footer {
+.toolbar,
+.table-footer {
     justify-content: space-between;
+    flex-wrap: wrap;
 }
 
-.toolbar input, select, button, .portfolio-btn {
+.toolbar input,
+select,
+button,
+.portfolio-btn {
     padding: 10px 12px;
     border: 1px solid #dfe7f1;
     border-radius: 8px;
@@ -291,8 +457,16 @@ const collaborators = ref([
 
 .toolbar input {
     width: 320px;
+    max-width: 100%;
     background: #f8fafc;
 }
+
+.toolbar input:focus,
+select:focus {
+    outline: 1px solid #6366f1;
+}
+
+/* Tableau */
 
 .table-wrapper {
     overflow-x: auto;
@@ -315,10 +489,21 @@ th {
     text-transform: uppercase;
 }
 
-th, td {
+th,
+td {
     padding: 18px 14px;
     border-bottom: 1px solid #edf2f7;
 }
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* Collaborateurs */
 
 .collaborator-info {
     display: flex;
@@ -327,9 +512,14 @@ th, td {
 }
 
 .avatar {
-    padding: 10px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 10px;
     font-weight: bold;
+    flex-shrink: 0;
 }
 
 .competence-badge {
@@ -340,11 +530,23 @@ th, td {
     white-space: nowrap;
 }
 
+/* Bouton portfolio */
+
 .portfolio-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     text-decoration: none;
     white-space: nowrap;
     font-size: 12px;
 }
+
+.portfolio-btn:hover {
+    background: #eef2ff;
+    color: #4f46e5;
+}
+
+/* Pagination */
 
 .table-footer {
     margin-top: 18px;
@@ -356,17 +558,26 @@ button {
     cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
 button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
 
-.empty {
+/* États de la page */
+
+.empty,
+.loading {
     text-align: center;
     color: #94a3b8;
+    padding: 25px;
 }
 
 .error {
     color: #dc2626;
+    padding: 15px;
 }
 </style>
