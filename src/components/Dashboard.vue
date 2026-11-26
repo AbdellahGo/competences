@@ -37,7 +37,7 @@ onMounted(async () => {
 <template>
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
-      <RouterLink class="navbar-brand fw-bold" to="/collaborateur">
+      <RouterLink class="navbar-brand fw-bold" to="collaborateur/SuiviCompetence">
         Suivi Compétences
       </RouterLink>
 
