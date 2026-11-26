@@ -145,7 +145,7 @@ const quickLogin = async (testEmail, testPassword) => {
       </button>
 
       <!-- Boutons de test -->
-      <template v-if="isDev">
+      <template v-if="true">
         <button
           type="button"
           :disabled="isSubmitting"
