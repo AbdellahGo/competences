@@ -26,8 +26,13 @@ onMounted(async () => {
     // Récupération des compétences ayant une réalisation attitrée
     const { data : compEData, error: compEError} = await supabase
         .from('competence')
-        .select('*')
-    if (!compEError) listeCompetences.value = compEData
+        .select('code, nom, valider!inner(situation!inner(id_utilisateur))')
+        .eq('valider.situation.id_utilisateur', authData.value.id_utilisateur)
+    if (!compEError) { listeCompetencesEf.value = compEData.map(c => ({
+        code: c.code,
+        nom: c.nom,
+        NbApparition: c.valider.length
+    }))}
 
 })
 
@@ -67,10 +72,10 @@ function resetCompS() {
 
 <template>
 
-<div class="inputComp">
+<div class="inputSuiviComp">
 
     <!-- Zone de texte pour rechercher une compétence -->
-    <div class="inputCompetence" style="position: relative;">
+    <div class="inputSuiviCompetence" style="position: relative;">
         <input type="text" v-model="competenceSelectionne" placeholder="Entrez une compétence">
 
         <!--Menu déroulant de l'input-->
@@ -88,7 +93,7 @@ function resetCompS() {
 
 </div>
 
-<div class="tableauCompetence" v-for="bloc in blocsAffiches" :key="bloc.id_categorie">
+<div class="tableauSuiviCompetence" v-for="comp in listeCompetencesEf" :key="comp.id_categorie">
     <table>
         <thead>
             <tr>
@@ -98,21 +103,13 @@ function resetCompS() {
             </tr>
         </thead>
         <tbody>
-            <template v-for="cat in getCategoriesDuBloc(bloc.id_categorie)" :key="cat.id_categorie">
+            <template v-for="comp in getCategoriesDuBloc(bloc.id_categorie)" :key="cat.id_categorie">
 
-                <!-- Ici on commence par initialiser les catégories en temps que bouton clicable pour dérouler les compétences affiliées -->
+                <!-- On vient ajouter les lignes aux tableau -->
                 <tr @click="toggleCategorie(cat.id_categorie)" style="cursor: pointer;">
                     <td>{{ cat.code }}</td>
                     <td>{{ cat.nom }}</td>
                 </tr>
-
-                <!-- Ensuite on ajoute un template pour afficher les compétences si elles ont été séléctionné -->
-                <template v-if="categoriesOuvertes.includes(cat.id_categorie)">
-                    <tr v-for="comp in getCompetencesDeCategorie(cat.id_categorie)" :key="comp.id_competence">
-                        <td>{{ comp.code }}</td>
-                        <td>{{ comp.nom }}</td>
-                    </tr>
-                </template>
 
             </template>
         </tbody>
