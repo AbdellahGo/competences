@@ -2,6 +2,7 @@
 
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { supabase } from '../lib/supabase'
+import Icone from './Icone.vue'
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Partie Supabase
 
@@ -136,71 +137,130 @@ watch(blocSelectionne, () => {
 
 <template>
 
-<div class="inputComp">
-
-    <!-- Zone de texte pour rechercher un bloc -->
-    <div class="inputCompBloc">
-        <select name="CompBloc" id="CompBloc" v-model="blocSelectionne">
-            <option value="">Choisissez un Bloc</option>
-            <option v-for="bloc in listeBlocs" :key="bloc.id_categorie" :value="bloc.id_categorie">{{ bloc.code }} - {{ bloc.nom }}</option>
-        </select>
+<div class="sc-entete-page">
+    <div>
+        <p class="sc-surtitre">Référentiel</p>
+        <h1 class="sc-h1">Compétences</h1>
+        <p class="sc-texte-2">Parcourez les compétences du BTS SIO par bloc et par catégorie. Cliquez sur une catégorie pour afficher ses compétences.</p>
     </div>
-
-    <!-- Zone de texte pour rechercher une catégorie -->
-    <div class="inputCategorie">
-        <select name="CompCate" id="CompCate" v-model="categorieSelectionne">
-            <option value="">Choisissez une Catégorie</option>
-            <option v-for="SousCat in SousCategories" :key="SousCat.id_categorie" :value="SousCat.id_categorie">{{ SousCat.code }} - {{ SousCat.nom }}</option>
-        </select>
-    </div>
-
-    <!-- Zone de texte pour rechercher une compétence -->
-    <div class="inputCompetence" style="position: relative;">
-        <input type="text" v-model="competenceSelectionne" placeholder="Entrez une compétence">
-
-        <!--Menu déroulant de l'input-->
-        <ul v-if="suggestionsCompetences.length > 0" class="dropdown">
-            <li v-for="comp in suggestionsCompetences" :key="comp.id_competence" @click="choisirCompetence(comp)">
-                {{ comp.code }} - {{ comp.nom }}
-            </li>
-        </ul>
-    </div>
-
-    <!-- Bouton pour clear les 3 formulaires -->
-     <div class="inputReset">
-        <input type="button" name="reset" id="resetB" value="Réinitialiser" @click="resetCompS">
-     </div>
-
 </div>
 
-<div class="tableauCompetence" v-for="bloc in blocsAffiches" :key="bloc.id_categorie">
-    <table>
-        <thead>
-            <tr>
-                <th>Code</th>
-                <th>Nom</th>
-            </tr>
-        </thead>
-        <tbody>
-            <template v-for="cat in getCategoriesDuBloc(bloc.id_categorie)" :key="cat.id_categorie">
+<div class="sc-pile sc-pile--large">
 
-                <!-- Ici on commence par initialiser les catégories en temps que bouton clicable pour dérouler les compétences affiliées -->
-                <tr @click="toggleCategorie(cat.id_categorie)" style="cursor: pointer;">
-                    <td>{{ cat.code }}</td>
-                    <td>{{ cat.nom }}</td>
-                </tr>
+    <!-- Filtres -->
+    <section class="sc-carte">
+        <div class="sc-carte__entete">
+            <h2 class="sc-h3">Filtres</h2>
 
-                <!-- Ensuite on ajoute un template pour afficher les compétences si elles ont été séléctionné -->
-                <template v-if="categoriesOuvertes.includes(cat.id_categorie)">
-                    <tr v-for="comp in getCompetencesDeCategorie(cat.id_categorie)" :key="comp.id_competence">
-                        <td>{{ comp.code }}</td>
-                        <td>{{ comp.nom }}</td>
+            <!-- Bouton pour clear les 3 formulaires -->
+            <button type="button" name="reset" id="resetB" class="sc-btn sc-btn--discret sc-btn--petit" @click="resetCompS">
+                <Icone nom="croix" />
+                Réinitialiser
+            </button>
+        </div>
+
+        <div class="sc-grille">
+
+            <!-- Liste pour choisir un bloc -->
+            <div class="sc-champ">
+                <label class="sc-label" for="CompBloc">Bloc</label>
+                <select class="sc-input" name="CompBloc" id="CompBloc" v-model="blocSelectionne">
+                    <option value="">Tous les blocs</option>
+                    <option v-for="bloc in listeBlocs" :key="bloc.id_categorie" :value="bloc.id_categorie">{{ bloc.code }} - {{ bloc.nom }}</option>
+                </select>
+            </div>
+
+            <!-- Liste pour choisir une catégorie -->
+            <div class="sc-champ">
+                <label class="sc-label" for="CompCate">Catégorie</label>
+                <select class="sc-input" name="CompCate" id="CompCate" v-model="categorieSelectionne">
+                    <option value="">Toutes les catégories</option>
+                    <option v-for="SousCat in SousCategories" :key="SousCat.id_categorie" :value="SousCat.id_categorie">{{ SousCat.code }} - {{ SousCat.nom }}</option>
+                </select>
+            </div>
+
+            <!-- Zone de texte pour rechercher une compétence -->
+            <div class="sc-champ">
+                <label class="sc-label" for="CompRecherche">Compétence</label>
+                <div class="sc-suggestions-cadre">
+                    <div class="sc-input-icone">
+                        <Icone nom="recherche" />
+                        <input class="sc-input" id="CompRecherche" type="text" v-model="competenceSelectionne" placeholder="Entrez une compétence" autocomplete="off">
+                    </div>
+
+                    <!-- Menu déroulant de l'input -->
+                    <ul v-if="suggestionsCompetences.length > 0" class="sc-suggestions">
+                        <li v-for="comp in suggestionsCompetences" :key="comp.id_competence">
+                            <button type="button" @click="choisirCompetence(comp)">
+                                <span class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)">{{ comp.code }}</span>
+                                {{ comp.nom }}
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Un tableau par bloc -->
+    <section class="sc-pile" v-for="bloc in blocsAffiches" :key="bloc.id_categorie">
+        <div class="sc-entete-section">
+            <h2 class="sc-h3 sc-ligne">
+                <span class="sc-comp" :class="'sc-comp--b' + String(bloc.code).charAt(0)">Bloc {{ bloc.code }}</span>
+                {{ bloc.nom }}
+            </h2>
+        </div>
+
+        <div class="sc-tableau-cadre">
+            <table class="sc-tableau">
+                <thead>
+                    <tr>
+                        <th class="sc-tableau__col-code">Code</th>
+                        <th>Nom</th>
                     </tr>
-                </template>
+                </thead>
+                <tbody>
+                    <template v-for="cat in getCategoriesDuBloc(bloc.id_categorie)" :key="cat.id_categorie">
 
-            </template>
-        </tbody>
-    </table>
+                        <!-- La catégorie est une ligne cliquable qui déroule ses compétences -->
+                        <tr
+                            class="sc-tableau__groupe"
+                            tabindex="0"
+                            :aria-expanded="categoriesOuvertes.includes(cat.id_categorie)"
+                            @click="toggleCategorie(cat.id_categorie)"
+                            @keydown.enter="toggleCategorie(cat.id_categorie)"
+                        >
+                            <td>
+                                <span class="sc-ligne">
+                                    <Icone nom="chevron" taille="petite" class="sc-tableau__chevron" />
+                                    {{ cat.code }}
+                                </span>
+                            </td>
+                            <td>{{ cat.nom }}</td>
+                        </tr>
+
+                        <!-- Les compétences, affichées si la catégorie est ouverte -->
+                        <template v-if="categoriesOuvertes.includes(cat.id_categorie)">
+                            <tr class="sc-tableau__enfant" v-for="comp in getCompetencesDeCategorie(cat.id_categorie)" :key="comp.id_competence">
+                                <td><span class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)">{{ comp.code }}</span></td>
+                                <td>{{ comp.nom }}</td>
+                            </tr>
+                        </template>
+
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Rien à afficher -->
+    <div v-if="blocsAffiches.length === 0" class="sc-vide">
+        <Icone nom="calques" taille="grande" />
+        <p class="sc-vide__titre">Aucune compétence à afficher</p>
+        <p>Le référentiel est vide ou n'a pas pu être chargé.</p>
+    </div>
+
 </div>
 
 </template>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { supabase } from '../../lib/supabase'
+import Icone from '@/components/Icone.vue'
 
 // Récupère l'ID de la réalisation depuis les paramètres de l'URL
 const route = useRoute()
@@ -149,59 +150,89 @@ onMounted(async () => {
 
 <template>
     <div>
-        <RouterLink to="/collaborateur/realisations">Retour aux réalisations</RouterLink><br>
-        <RouterLink v-if="realisation" :to="{ name: 'modifier-realisation', params: { id: realisation.id_situation } }">
-            Modifier
-        </RouterLink>
-        <h1>Détail de la réalisation</h1>
+        <div class="sc-entete-page">
+            <div>
+                <p class="sc-surtitre">Réalisation<template v-if="realisation"> · {{ realisation.type }}</template></p>
+                <h1 class="sc-h1">{{ realisation ? realisation.nom : 'Détail de la réalisation' }}</h1>
+            </div>
 
-        <p v-if="chargement">Chargement de la réalisation...</p>
-        <p v-else-if="erreur">{{ erreur }}</p>
+            <RouterLink
+                v-if="realisation"
+                class="sc-btn sc-btn--contour"
+                :to="{ name: 'modifier-realisation', params: { id: realisation.id_situation } }"
+            >
+                <Icone nom="crayon" />
+                Modifier
+            </RouterLink>
+        </div>
 
-        <section v-else-if="realisation">
-            <h2>{{ realisation.nom }}</h2>
+        <p v-if="chargement" class="sc-texte-2">Chargement de la réalisation…</p>
 
-            <dl>
-                <dt>Type</dt>
-                <dd>{{ realisation.type }}</dd>
+        <div v-else-if="erreur" class="sc-alerte sc-alerte--erreur" role="alert">
+            <Icone nom="erreur" />
+            <div>{{ erreur }}</div>
+        </div>
 
-                <dt>Description</dt>
-                <dd>{{ realisation.description }}</dd>
+        <div v-else-if="realisation" class="sc-pile sc-pile--large">
 
-                <dt>Date de début</dt>
-                <dd>{{ realisation.date_debut }}</dd>
+            <!-- Informations -->
+            <section class="sc-carte">
+                <div class="sc-carte__entete">
+                    <h2 class="sc-h3">Informations</h2>
+                    <span class="sc-tag" :class="realisation.type === 'Professionnelle' ? 'sc-tag--bleu' : 'sc-tag--ambre'">
+                        {{ realisation.type }}
+                    </span>
+                </div>
 
-                <dt>Date de fin</dt>
-                <dd>{{ realisation.date_fin || 'Non renseignée' }}</dd>
+                <dl class="sc-details">
+                    <dt>Description</dt>
+                    <dd>{{ realisation.description }}</dd>
 
-                <dt>Source</dt>
-                <dd>{{ realisation.source || 'Non renseignée' }}</dd>
-            </dl>
+                    <dt>Début</dt>
+                    <dd class="sc-code">{{ realisation.date_debut }}</dd>
 
-            <h2>Compétences associées</h2>
+                    <dt>Fin</dt>
+                    <dd :class="realisation.date_fin ? 'sc-code' : 'sc-texte-2'">{{ realisation.date_fin || 'Non renseignée' }}</dd>
 
-            <p v-if="competencesAvecCategories.length === 0">
-                Aucune compétence associée à cette réalisation.
-            </p>
+                    <dt>Source</dt>
+                    <dd :class="{ 'sc-texte-2': !realisation.source }">{{ realisation.source || 'Non renseignée' }}</dd>
+                </dl>
+            </section>
 
-            <table v-else>
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Compétence</th>
-                        <th>Catégorie</th>
-                        <th>Bloc</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="competence in competencesAvecCategories" :key="competence.id_competence">
-                        <td>{{ competence.code }}</td>
-                        <td>{{ competence.nom }}</td>
-                        <td>{{ competence.categorieCode }} {{ competence.categorieNom }}</td>
-                        <td>{{ competence.blocCode }} {{ competence.blocNom }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
+            <!-- Compétences associées -->
+            <section class="sc-pile">
+                <div class="sc-entete-section">
+                    <h2 class="sc-h3">Compétences associées</h2>
+                    <span class="sc-tag">{{ competencesAvecCategories.length }} compétence(s)</span>
+                </div>
+
+                <div v-if="competencesAvecCategories.length === 0" class="sc-vide">
+                    <Icone nom="calques" taille="grande" />
+                    <p class="sc-vide__titre">Aucune compétence associée</p>
+                    <p>Modifiez la réalisation pour la relier à des compétences.</p>
+                </div>
+
+                <div v-else class="sc-tableau-cadre">
+                    <table class="sc-tableau">
+                        <thead>
+                            <tr>
+                                <th class="sc-tableau__col-code">Code</th>
+                                <th>Compétence</th>
+                                <th>Catégorie</th>
+                                <th>Bloc</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="competence in competencesAvecCategories" :key="competence.id_competence">
+                                <td><span class="sc-comp" :class="'sc-comp--b' + String(competence.code).charAt(0)">{{ competence.code }}</span></td>
+                                <td>{{ competence.nom }}</td>
+                                <td class="sc-texte-2">{{ competence.categorieCode }} {{ competence.categorieNom }}</td>
+                                <td class="sc-texte-2">{{ competence.blocCode }} {{ competence.blocNom }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     </div>
 </template>

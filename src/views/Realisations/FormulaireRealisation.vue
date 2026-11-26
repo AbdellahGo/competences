@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { supabase } from '../../lib/supabase'
+import Icone from '@/components/Icone.vue'
 
 // 2. États de la page
 const utilisateur = ref(null)
@@ -173,112 +174,130 @@ const enregistrerRealisation = async () => {
 
 <template>
   <div>
-    <a href="/collaborateur">Retour</a>
-    <h2>Nouvelle Réalisation</h2>
-
-    <div v-if="utilisateur">
-      <form @submit.prevent="enregistrerRealisation">
-
-        <div>
-          <label><strong>1. Type de réalisation * :</strong></label><br />
-          <input type="radio" value="Professionnelle" v-model="form.type" required /> Professionnelle
-          <input type="radio" value="Personnelle" v-model="form.type" required /> Personnelle
-        </div>
-        <br />
-
-        <div>
-          <label><strong>2. Nom de la réalisation * :</strong></label><br />
-          <input type="text" v-model="form.nom" required style="width: 300px;" />
-        </div>
-        <br />
-
-        <div>
-          <label><strong>3. Description * :</strong></label><br />
-          <textarea v-model="form.description" required rows="4" style="width: 300px;"></textarea>
-        </div>
-        <br />
-
-        <div>
-          <label><strong>4. Date de début * :</strong></label>
-          <input type="date" v-model="form.date_debut" required />
-          <label style="margin-left: 20px;"><strong>Date de fin :</strong></label>
-          <input type="date" v-model="form.date_fin" />
-        </div>
-        <br />
-
-        <div>
-          <label><strong>5. Source :</strong></label><br />
-          <input type="text" v-model="form.source" style="width: 300px;" />
-        </div>
-        <br />
-
-        <!-- Section 6 : Compétences avec doubles filtres -->
-        <div>
-          <label><strong>6. Compétences mobilisées * :</strong></label><br />
-
-          <div style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
-
-            <!-- Barre de recherche -->
-            <input type="text" v-model="recherche" placeholder="Rechercher (ex: web...)"
-              style="width: 300px; padding: 4px;" />
-
-            <!-- Les deux listes déroulantes -->
-            <div style="display: flex; gap: 15px;">
-
-              <select v-model="blocSelectionne" style="width: 280px; padding: 4px;">
-                <option value="">-- Tous les Blocs --</option>
-                <option v-for="bloc in listeBlocsPrincipaux" :key="bloc.id_categorie" :value="bloc.id_categorie">
-                  Bloc {{ bloc.code }} : {{ bloc.nom }}
-                </option>
-              </select>
-
-              <select v-model="categorieSelectionnee" style="width: 300px; padding: 4px;">
-                <option value="">-- Toutes les Catégories --</option>
-                <option v-for="cat in listeSousCategories" :key="cat.id_categorie" :value="cat.id_categorie">
-                  {{ cat.code }} - {{ cat.nom }}
-                </option>
-              </select>
-
-            </div>
-          </div>
-
-          <!-- Liste des compétences avec scroll -->
-          <div style="border: 1px solid #ccc; padding: 10px; width: 620px; max-height: 350px; overflow-y: auto;">
-
-            <div v-if="listeCompetences.length === 0" style="color: gray; font-style: italic;">
-              Chargement ou base de données vide...
-            </div>
-
-            <div v-else-if="competencesFiltrees.length === 0" style="color: gray; font-style: italic;">
-              Aucune compétence ne correspond à vos filtres.
-            </div>
-
-            <div v-for="comp in competencesFiltrees" :key="comp.id_competence" style="margin-bottom: 12px;">
-              <label style="cursor: pointer; display: flex; align-items: flex-start;">
-                <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect"
-                  style="margin-top: 3px; margin-right: 8px;" />
-                <div>
-                  <strong>{{ comp.code }}</strong> - {{ comp.nom }}<br />
-                  <span style="color: #666; font-size: 0.85em; font-style: italic;">
-                    ↳ {{ comp.code_sous_categorie }} {{ comp.nom_sous_categorie }}
-                  </span>
-                </div>
-              </label>
-            </div>
-
-          </div>
-        </div>
-        <br />
-        <hr />
-
-        <div>
-          <button type="submit" :disabled="listeCompetences.length === 0"
-            style="padding: 10px 20px; font-weight: bold;">
-            Enregistrer dans la base de données
-          </button>
-        </div>
-
-      </form>
+    <div class="sc-entete-page">
+      <div>
+        <p class="sc-surtitre">Réalisations</p>
+        <h1 class="sc-h1">Nouvelle <span class="sc-marque">réalisation</span></h1>
+        <p class="sc-texte-2">Décrivez ce que vous avez réalisé, puis reliez-le aux compétences du référentiel.</p>
+      </div>
     </div>
+
+    <form v-if="utilisateur" class="sc-pile" @submit.prevent="enregistrerRealisation">
+      <div class="sc-carte sc-form-colonnes">
+
+        <!-- Colonne gauche : la réalisation -->
+        <section class="sc-form-colonne">
+          <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">01</span>La réalisation</h2>
+
+          <div class="sc-cartes-choix sc-cartes-choix--compact" role="radiogroup" aria-label="Type de réalisation">
+            <label class="sc-carte-choix" title="Stage, alternance, mission en entreprise">
+              <input type="radio" value="Professionnelle" v-model="form.type" required />
+              <span class="sc-carte-choix__icone"><Icone nom="mallette" /></span>
+              <span class="sc-carte-choix__titre">Professionnelle</span>
+              <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
+            </label>
+
+            <label class="sc-carte-choix" title="Projet perso, cours, veille technologique">
+              <input type="radio" value="Personnelle" v-model="form.type" required />
+              <span class="sc-carte-choix__icone"><Icone nom="utilisateur" /></span>
+              <span class="sc-carte-choix__titre">Personnelle</span>
+              <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
+            </label>
+          </div>
+
+          <div class="sc-champ">
+            <label class="sc-label" for="nom">Nom de la réalisation</label>
+            <input id="nom" class="sc-input" type="text" v-model="form.nom" placeholder="Ex : Mise en place d'un serveur GLPI" required />
+          </div>
+
+          <div class="sc-champ">
+            <label class="sc-label" for="description">Description</label>
+            <textarea id="description" class="sc-input" v-model="form.description" rows="3" placeholder="Contexte, objectif, outils utilisés, résultat obtenu…" required></textarea>
+          </div>
+
+          <div class="sc-grille">
+            <div class="sc-champ">
+              <label class="sc-label" for="date-debut">Début</label>
+              <input id="date-debut" class="sc-input" type="date" v-model="form.date_debut" required />
+            </div>
+            <div class="sc-champ">
+              <label class="sc-label" for="date-fin">Fin <span class="sc-label__note">optionnel</span></label>
+              <input id="date-fin" class="sc-input" type="date" v-model="form.date_fin" />
+            </div>
+          </div>
+
+          <div class="sc-champ">
+            <label class="sc-label" for="source">Source <span class="sc-label__note">optionnel</span></label>
+            <div class="sc-input-icone">
+              <Icone nom="lien" />
+              <input id="source" class="sc-input" type="text" v-model="form.source" placeholder="Lien, entreprise ou cours" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Colonne droite : les compétences, avec recherche et doubles filtres -->
+        <section class="sc-form-colonne">
+          <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">02</span>Compétences mobilisées</h2>
+
+          <div class="sc-input-icone">
+            <Icone nom="recherche" />
+            <input
+              class="sc-input"
+              type="search"
+              v-model="recherche"
+              placeholder="Rechercher (ex : web…)"
+              aria-label="Rechercher une compétence"
+            />
+          </div>
+
+          <div class="sc-grille">
+            <select class="sc-input" v-model="blocSelectionne" aria-label="Filtrer par bloc">
+              <option value="">Tous les blocs</option>
+              <option v-for="bloc in listeBlocsPrincipaux" :key="bloc.id_categorie" :value="bloc.id_categorie">
+                Bloc {{ bloc.code }} : {{ bloc.nom }}
+              </option>
+            </select>
+
+            <select class="sc-input" v-model="categorieSelectionnee" aria-label="Filtrer par catégorie">
+              <option value="">Toutes les catégories</option>
+              <option v-for="cat in listeSousCategories" :key="cat.id_categorie" :value="cat.id_categorie">
+                {{ cat.code }} - {{ cat.nom }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Liste des compétences : elle défile à l'intérieur de la colonne -->
+          <div class="sc-defilement">
+            <p v-if="listeCompetences.length === 0" class="sc-defilement__vide">
+              Chargement ou base de données vide…
+            </p>
+
+            <p v-else-if="competencesFiltrees.length === 0" class="sc-defilement__vide">
+              Aucune compétence ne correspond à vos filtres.
+            </p>
+
+            <label v-for="comp in competencesFiltrees" :key="comp.id_competence" class="sc-choix">
+              <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect" />
+              <span class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)">{{ comp.code }}</span>
+              <span>
+                <span class="sc-competence__titre">{{ comp.nom }}</span><br />
+                <span class="sc-texte-2">{{ comp.code_sous_categorie }} {{ comp.nom_sous_categorie }}</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Barre d'envoi (reste visible en bas de l'écran si la page défile) -->
+      <div class="sc-barre-actions">
+        <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
+        <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0">
+          <Icone nom="check" />
+          <span>Enregistrer<span class="sc-masque-mobile"> la réalisation</span></span>
+        </button>
+      </div>
+
+    </form>
   </div>
 </template>

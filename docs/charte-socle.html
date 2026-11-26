@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Charte Socle · classes et rendus</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+  <!-- Le framework maison : le même fichier que celui utilisé par l'application -->
+  <link rel="stylesheet" href="../src/assets/socle.css">
+
+  <style>
+    /* ============================================================
+       MISE EN PAGE DE LA DOC (pas à reprendre dans le projet)
+       ============================================================ */
+    .doc-conteneur { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+    .doc-entete { position: sticky; top: 0; z-index: 50; background: var(--sc-papier); border-bottom: 1px solid var(--sc-ligne); }
+    .doc-entete__haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 8px; }
+    .doc-marque { display: flex; align-items: center; gap: 10px; }
+    .doc-marque strong { display: block; font: 700 17px/1.1 var(--sc-police-titre); letter-spacing: -0.02em; }
+    .doc-marque span { font-size: 12.5px; color: var(--sc-gris); }
+
+    .doc-choix { display: flex; align-items: center; border: 1.5px solid var(--sc-encre); border-radius: var(--sc-rayon); overflow: hidden; }
+    .doc-choix a { padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--sc-encre); text-decoration: none; white-space: nowrap; }
+    .doc-choix a + a { border-left: 1px solid var(--sc-ligne-forte); }
+    .doc-choix a:hover { background: rgba(22, 26, 51, .06); }
+    .doc-choix a[aria-current="page"] { background: var(--sc-encre); color: var(--sc-papier); border-left-color: var(--sc-encre); }
+    .doc-choix__sep { font: 500 10.5px var(--sc-police-code); letter-spacing: .06em; text-transform: uppercase; color: var(--sc-gris); padding: 0 8px 0 10px; }
+    @media (max-width: 720px) {
+      .doc-long, .doc-choix__sep { display: none; }
+      .doc-entete { position: static; }
+    }
+
+    .doc-sommaire { display: flex; gap: 2px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .doc-sommaire::-webkit-scrollbar { display: none; }
+    .doc-sommaire a { flex-shrink: 0; padding: 4px 10px; border-radius: 4px; font: 500 12px var(--sc-police-code); color: var(--sc-gris); text-decoration: none; }
+    .doc-sommaire a:hover { color: var(--sc-encre); background: rgba(22, 26, 51, .06); }
+
+    .doc-section { padding-top: 64px; scroll-margin-top: 110px; }
+    .doc-num { font: 500 12px var(--sc-police-code); color: var(--sc-gris); margin: 0 0 6px; }
+    .doc-intro { color: var(--sc-gris); max-width: 70ch; margin: 10px 0 24px; }
+    .doc-intro strong, .doc-intro code { color: var(--sc-encre); }
+    code { font-family: var(--sc-police-code); font-size: .88em; }
+
+    .exemple { border: 1px solid var(--sc-ligne); border-radius: var(--sc-rayon-lg); overflow: hidden; background: var(--sc-blanc); margin-bottom: 20px; }
+    .exemple-titre { display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--sc-ligne); font-size: 13.5px; font-weight: 600; }
+    .exemple-titre small { font-weight: 400; color: var(--sc-gris); }
+    .exemple-rendu { padding: 24px; background: var(--sc-papier); }
+    .exemple-code { position: relative; background: var(--sc-encre); }
+    .exemple-code pre { margin: 0; padding: 16px; color: #D9DBEA; font: 12.5px/1.6 var(--sc-police-code); max-height: 340px; overflow: auto; white-space: pre; }
+    .exemple-code .tag { color: #8FB3FF; }
+    .exemple-code .attr { color: var(--sc-citron); }
+    .exemple-code .val { color: #9EE6BC; }
+    .btn-copier { position: absolute; top: 8px; right: 8px; padding: 3px 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 4px; background: var(--sc-encre-2); color: #D9DBEA; font: 500 11.5px var(--sc-police-code); cursor: pointer; }
+    .btn-copier:hover { background: #3A4070; }
+
+    .apercu { border: 1px solid var(--sc-ligne); border-radius: var(--sc-rayon-lg); overflow: hidden; background: var(--sc-papier); }
+    .apercu .sc-nav { border-radius: 0; }
+    .apercu__corps { padding: 24px; display: grid; gap: 16px; }
+
+    .doc-deux { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+    .doc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px; }
+    .doc-liste li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; }
+    .doc-liste .sc-icone { width: 18px; height: 18px; margin-top: 2px; }
+    .ok { color: var(--sc-vert); }
+    .ko { color: var(--sc-rouge); }
+
+    .doc-chiffres { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 16px; }
+    .doc-chiffres div { padding: 14px 16px; border: 1px solid var(--sc-ligne); border-radius: var(--sc-rayon); background: var(--sc-blanc); }
+    .doc-chiffres strong { display: block; font: 700 26px/1.1 var(--sc-police-titre); letter-spacing: -0.03em; }
+    .doc-chiffres span { font-size: 12.5px; color: var(--sc-gris); }
+
+    .pastilles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .pastille { display: grid; align-content: start; border: 1px solid var(--sc-ligne); border-radius: var(--sc-rayon); overflow: hidden; background: var(--sc-blanc); cursor: pointer; text-align: left; padding: 0; font: inherit; color: inherit; }
+    .pastille:hover { border-color: var(--sc-ligne-forte); }
+    .pastille__couleur { height: 64px; border-bottom: 1px solid var(--sc-ligne); }
+    .pastille__infos { padding: 8px 10px; display: grid; gap: 2px; font-size: 12px; }
+    .pastille__infos strong { font-size: 13px; }
+    .pastille__infos code { color: var(--sc-gris); }
+
+    .echelle { display: grid; gap: 8px; }
+    .echelle div { display: grid; grid-template-columns: 70px 50px 1fr; align-items: center; gap: 12px; font: 12px var(--sc-police-code); color: var(--sc-gris); }
+    .echelle i { display: block; height: 14px; background: var(--sc-bleu); border-radius: 2px; }
+
+    .icones { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+    .icones button { display: grid; justify-items: center; gap: 8px; padding: 16px 8px 10px; border: 1px solid var(--sc-ligne); border-radius: var(--sc-rayon); background: var(--sc-blanc); color: var(--sc-encre); cursor: pointer; font: 11.5px var(--sc-police-code); }
+    .icones button:hover { border-color: var(--sc-encre); }
+    .icones .sc-icone { width: 24px; height: 24px; }
+    .pastille-classe { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--sc-encre); }
+    .pastille-classe:hover code { color: var(--sc-bleu); text-decoration: underline; }
+    .pastille-classe span { margin-left: 8px; font-size: 12px; color: var(--sc-vert); }
+    .code-statique .btn-copier { z-index: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Sprite d'icônes SVG : à mettre une fois dans index.html (ou en composant Vue) ===== -->
+  <svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-accueil" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></symbol>
+    <symbol id="i-cible" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></symbol>
+    <symbol id="i-dossier" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+    <symbol id="i-calques" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></symbol>
+    <symbol id="i-utilisateur" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></symbol>
+    <symbol id="i-utilisateurs" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" /><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20" /></symbol>
+    <symbol id="i-medaille" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7" /></symbol>
+    <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+    <symbol id="i-valide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></symbol>
+    <symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></symbol>
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" /><path d="M12 10v4M12 17h.01" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-mallette" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /><path d="M3 13h18" /></symbol>
+    <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></symbol>
+    <symbol id="i-grille" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+    <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+    <symbol id="i-recherche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></symbol>
+    <symbol id="i-crayon" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></symbol>
+    <symbol id="i-corbeille" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></symbol>
+    <symbol id="i-sortie" viewBox="0 0 24 24"><path d="M14 4h5v16h-5" /><path d="m9 8-4 4 4 4M5 12h11" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+  </svg>
+
+  <!-- ===== En-tête de la doc ===== -->
+  <header class="doc-entete">
+    <div class="doc-conteneur doc-entete__haut">
+      <div class="doc-marque">
+        <img src="../src/assets/logo_SC.png" alt="Suivi Compétences" style="height:34px;width:auto">
+        <div>
+          <strong>Charte Socle</strong>
+          <span>Toutes les classes, leur rendu et le code à copier</span>
+        </div>
+      </div>
+    </div>
+    <nav class="doc-conteneur doc-sommaire" aria-label="Sommaire">
+      <a href="#apercu">Aperçu</a>
+      <a href="#demarrage">Démarrage</a>
+      <a href="#couleurs">Couleurs</a>
+      <a href="#typo">Typographie</a>
+      <a href="#espaces">Espacements</a>
+      <a href="#icones">Icônes</a>
+      <a href="#boutons">Boutons</a>
+      <a href="#tags">Étiquettes</a>
+      <a href="#alertes">Alertes</a>
+      <a href="#cartes">Cartes</a>
+      <a href="#formulaires">Formulaires</a>
+      <a href="#tableaux">Tableaux</a>
+      <a href="#menu">Menu</a>
+      <a href="#mise-en-page">Mise en page</a>
+      <a href="#regles">Règles</a>
+      <a href="#index">Index des classes</a>
+    </nav>
+  </header>
+
+  <main class="doc-conteneur" style="padding-bottom: 96px">
+
+    <!-- ===== Aperçu ===== -->
+    <section id="apercu" class="doc-section">
+      <p class="doc-num">00</p>
+      <h2 class="sc-h2">Aperçu : le dashboard avec Socle</h2>
+      <p class="doc-intro">Le même écran que le dashboard actuel, construit uniquement avec les classes <code>sc-</code> décrites plus bas.</p>
+
+      <div class="apercu">
+        <nav class="sc-nav">
+          <a href="#" class="sc-nav__logo"><img class="sc-nav__logo-img" src="../src/assets/logo_SC.png" alt="Suivi Compétences"></a>
+          <div class="sc-nav__liens">
+            <a href="#" class="sc-nav__lien est-actif">Accueil</a>
+            <a href="#" class="sc-nav__lien">Compétences</a>
+            <a href="#" class="sc-nav__lien">Réalisations</a>
+            <a href="#" class="sc-nav__lien">Mon profil</a>
+          </div>
+          <span class="sc-avatar">MD</span>
+        </nav>
+
+        <div class="apercu__corps">
+          <section class="sc-bandeau">
+            <div>
+              <p class="sc-surtitre">Espace collaborateur</p>
+              <h1 class="sc-h1">Bonjour Marie, vous avez validé <span class="sc-marque--plein">8 compétences</span> ce semestre.</h1>
+              <p class="sc-bandeau__texte">Il vous reste 4 compétences à documenter avant la prochaine évaluation.</p>
+              <div class="sc-ligne">
+                <a href="#" class="sc-btn sc-btn--accent"><svg class="sc-icone"><use href="#i-plus"/></svg>Nouvelle réalisation</a>
+                <a href="#" class="sc-btn sc-btn--clair">Voir mes compétences<svg class="sc-icone"><use href="#i-fleche"/></svg></a>
+              </div>
+            </div>
+            <svg class="sc-anneau" viewBox="0 0 120 120" role="img" aria-label="Progression globale : 67 %">
+              <circle class="sc-anneau__fond" cx="60" cy="60" r="50"/>
+              <circle class="sc-anneau__valeur" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="67 100"/>
+              <text class="sc-anneau__chiffre" x="60" y="62">67%</text>
+              <text class="sc-anneau__legende" x="60" y="80">acquis</text>
+            </svg>
+          </section>
+
+          <div class="sc-grille">
+            <article class="sc-stat">
+              <div class="sc-stat__haut">Compétences suivies<span class="sc-stat__icone"><svg class="sc-icone"><use href="#i-cible"/></svg></span></div>
+              <div class="sc-stat__chiffre">12</div>
+              <div class="sc-jauge"><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span></span><span></span><span></span><span></span></div>
+              <div class="sc-stat__pied">8 validées sur 12</div>
+            </article>
+            <article class="sc-stat">
+              <div class="sc-stat__haut">Réalisations<span class="sc-stat__icone sc-stat__icone--vert"><svg class="sc-icone"><use href="#i-dossier"/></svg></span></div>
+              <div class="sc-stat__chiffre">4</div>
+              <div class="sc-stat__pied"><span class="sc-tag sc-tag--vert">+2</span>depuis le mois dernier</div>
+            </article>
+            <article class="sc-stat">
+              <div class="sc-stat__haut">En attente de validation<span class="sc-stat__icone sc-stat__icone--ambre"><svg class="sc-icone"><use href="#i-horloge"/></svg></span></div>
+              <div class="sc-stat__chiffre">3</div>
+              <div class="sc-stat__pied">Relecture par le service RH</div>
+            </article>
+          </div>
+
+          <div class="sc-carte">
+            <div class="sc-carte__entete">
+              <h2 class="sc-h3">Mes compétences</h2>
+              <a href="#" class="sc-lien">Tout voir<svg class="sc-icone sc-icone--petite"><use href="#i-fleche"/></svg></a>
+            </div>
+            <ul class="sc-liste">
+              <li class="sc-competence">
+                <span class="sc-comp sc-comp--b1">B1.1</span>
+                <div><div class="sc-competence__titre">Gérer le patrimoine informatique</div><div class="sc-texte-2">2 réalisations</div></div>
+                <div class="sc-competence__niveau">Avancé<div class="sc-jauge"><span class="plein"></span><span class="plein"></span><span class="plein"></span><span></span></div></div>
+              </li>
+              <li class="sc-competence">
+                <span class="sc-comp sc-comp--b2">B2.3</span>
+                <div><div class="sc-competence__titre">Développer la présence en ligne de l'organisation</div><div class="sc-texte-2">1 réalisation</div></div>
+                <div class="sc-competence__niveau">Intermédiaire<div class="sc-jauge sc-jauge--vert"><span class="plein"></span><span class="plein"></span><span></span><span></span></div></div>
+              </li>
+              <li class="sc-competence">
+                <span class="sc-comp sc-comp--b3">B3.1</span>
+                <div><div class="sc-competence__titre">Protéger les données à caractère personnel</div><div class="sc-texte-2">Aucune réalisation</div></div>
+                <div class="sc-competence__niveau">À commencer<div class="sc-jauge sc-jauge--ambre"><span></span><span></span><span></span><span></span></div></div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Démarrage rapide ===== -->
+    <section id="demarrage" class="doc-section">
+      <p class="doc-num">01</p>
+      <h2 class="sc-h2">Démarrage rapide</h2>
+      <p class="doc-intro"><strong>Socle est déjà chargé partout</strong> (dans <code>src/main.js</code>), et le menu s'ajoute tout seul en haut de chaque page (<code>App.vue</code>). Une nouvelle page n'a donc besoin que de son contenu. Copiez les blocs de cette page, puis remplacez les textes par vos données Vue.</p>
+      <ul class="doc-liste" style="margin-bottom:24px">
+        <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span><strong>Icônes dans Vue :</strong> <code>&lt;Icone nom="plus" /&gt;</code>, avec <code>import Icone from '@/components/Icone.vue'</code>. Dans cette page, les exemples utilisent <code>&lt;svg&gt;&lt;use href="#i-plus"/&gt;&lt;/svg&gt;</code>, qui donne exactement le même rendu.</span></li>
+        <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span><strong>Liens dans Vue :</strong> <code>&lt;RouterLink to="..."&gt;</code> à la place de <code>&lt;a href="#"&gt;</code>, avec les mêmes classes.</span></li>
+        <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span><strong>Ajouter la page au menu :</strong> une ligne dans <code>LIENS_PAR_ROLE</code> (<code>src/components/MenuPrincipal.vue</code>).</span></li>
+        <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span><strong>Il manque un composant ?</strong> Voir avec Ethan, qui maintient <code>socle.css</code>. Évitez de réécrire du CSS dans votre page.</span></li>
+      </ul>
+
+      <div class="exemple">
+        <div class="exemple-titre">Squelette d'une page <small>rendu</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-entete-page">
+  <div>
+    <p class="sc-surtitre">Rubrique</p>
+    <h1 class="sc-h1">Titre de la page</h1>
+    <p class="sc-texte-2">À quoi sert la page, en une phrase.</p>
+  </div>
+  <a href="#" class="sc-btn sc-btn--principal"><svg class="sc-icone"><use href="#i-plus"/></svg>Action principale</a>
+</div>
+<div class="sc-pile sc-pile--large">
+  <section class="sc-carte">
+    <div class="sc-carte__entete">
+      <h2 class="sc-h3">Une section</h2>
+      <a href="#" class="sc-lien">Tout voir<svg class="sc-icone sc-icone--petite"><use href="#i-fleche"/></svg></a>
+    </div>
+    <p>Contenu de la carte.</p>
+  </section>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Le même squelette dans un fichier <code>.vue</code></div>
+        <div class="exemple-code code-statique"><pre><code>&lt;script setup&gt;
+import Icone from &#x27;@/components/Icone.vue&#x27;
+// ... votre code (Supabase, ref, computed...)
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;div&gt;
+    &lt;div class=&quot;sc-entete-page&quot;&gt;
+      &lt;div&gt;
+        &lt;p class=&quot;sc-surtitre&quot;&gt;Rubrique&lt;/p&gt;
+        &lt;h1 class=&quot;sc-h1&quot;&gt;Titre de la page&lt;/h1&gt;
+        &lt;p class=&quot;sc-texte-2&quot;&gt;À quoi sert la page, en une phrase.&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;RouterLink class=&quot;sc-btn sc-btn--principal&quot; to=&quot;/...&quot;&gt;
+        &lt;Icone nom=&quot;plus&quot; /&gt;
+        Action principale
+      &lt;/RouterLink&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;sc-pile sc-pile--large&quot;&gt;
+      &lt;section class=&quot;sc-carte&quot;&gt;...&lt;/section&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre></div>
+      </div>
+    </section>
+
+    <!-- ===== Couleurs ===== -->
+    <section id="couleurs" class="doc-section">
+      <p class="doc-num">02</p>
+      <h2 class="sc-h2">Couleurs</h2>
+      <p class="doc-intro">Toutes les couleurs sont des <strong>variables CSS</strong> définies en haut de <code>socle.css</code>. On ne tape jamais un code hexadécimal dans un composant : on écrit <code>var(--sc-bleu)</code>. Le <strong>citron</strong> est l'accent : il s'utilise en fond (bouton phare, marqueur, logo), jamais comme couleur de texte. Clique sur une couleur pour copier sa variable.</p>
+      <div class="pastilles" id="pastilles"></div>
+    </section>
+
+    <!-- ===== Typographie ===== -->
+    <section id="typo" class="doc-section">
+      <p class="doc-num">03</p>
+      <h2 class="sc-h2">Typographie</h2>
+      <p class="doc-intro">Trois polices, trois rôles : <strong>Bricolage Grotesque</strong> pour les titres (du caractère), <strong>IBM Plex Sans</strong> pour le texte (lisible, technique), <strong>IBM Plex Mono</strong> pour les codes et surtitres (rappel du monde informatique). Texte courant à 15 px.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Titres et textes</div>
+        <div class="exemple-rendu demo">
+<div class="sc-pile">
+  <p class="sc-surtitre">Surtitre · section</p>
+  <h1 class="sc-h1">Titre de page avec un <span class="sc-marque">mot clé</span></h1>
+  <h2 class="sc-h2">Titre de section</h2>
+  <h3 class="sc-h3">Titre de carte</h3>
+  <p>Texte courant du site, en IBM Plex Sans 15 px.</p>
+  <p class="sc-texte-2">Texte secondaire, aide ou date.</p>
+  <p>Compétence <span class="sc-code">B1.2</span> en police mono.</p>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Espacements ===== -->
+    <section id="espaces" class="doc-section">
+      <p class="doc-num">04</p>
+      <h2 class="sc-h2">Espacements et formes</h2>
+      <p class="doc-intro">Tous les espacements sont des multiples de <strong>4 px</strong>, rangés dans 8 variables (<code>--sc-1</code> à <code>--sc-8</code>). Deux arrondis seulement : <code>--sc-rayon</code> (6 px) pour les boutons et champs, <code>--sc-rayon-lg</code> (12 px) pour les cartes. Hauteur des boutons et champs : 40 px.</p>
+      <div class="sc-carte">
+        <div class="echelle" id="echelle"></div>
+      </div>
+    </section>
+
+    <!-- ===== Icônes ===== -->
+    <section id="icones" class="doc-section">
+      <p class="doc-num">05</p>
+      <h2 class="sc-h2">Icônes</h2>
+      <p class="doc-intro">Pas d'emoji dans l'interface : des <strong>icônes SVG</strong> au trait, toutes dessinées sur la même grille de 24 px avec la même épaisseur. Elles prennent automatiquement la couleur du texte autour (<code>currentColor</code>). Clique sur une icône pour copier son code. <strong>Dans Vue :</strong> <code>&lt;Icone nom="plus" /&gt;</code> (tailles : <code>taille="petite"</code> ou <code>taille="grande"</code>).</p>
+      <div class="icones" id="liste-icones"></div>
+
+      <div class="exemple" style="margin-top:20px">
+        <div class="exemple-titre">Utilisation <small>3 tailles</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-ligne">
+  <svg class="sc-icone sc-icone--petite"><use href="#i-cible"/></svg>
+  <svg class="sc-icone"><use href="#i-cible"/></svg>
+  <svg class="sc-icone sc-icone--grande"><use href="#i-cible"/></svg>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Boutons ===== -->
+    <section id="boutons" class="doc-section">
+      <p class="doc-num">06</p>
+      <h2 class="sc-h2">Boutons</h2>
+      <p class="doc-intro">Une hiérarchie claire : <code>principal</code> pour l'action de la zone, <code>contour</code> pour l'action secondaire, <code>discret</code> pour annuler. Le bouton <code>accent</code>, avec son relief, est la signature du site : <strong>une ou deux fois maximum</strong> sur tout le site. Passe la souris dessus et clique.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Hiérarchie</div>
+        <div class="exemple-rendu demo">
+<div class="sc-ligne">
+  <button class="sc-btn sc-btn--accent"><svg class="sc-icone"><use href="#i-plus"/></svg>Nouvelle réalisation</button>
+  <button class="sc-btn sc-btn--principal">Enregistrer</button>
+  <button class="sc-btn sc-btn--contour">Modifier</button>
+  <button class="sc-btn sc-btn--discret">Annuler</button>
+  <button class="sc-btn sc-btn--danger"><svg class="sc-icone"><use href="#i-corbeille"/></svg>Supprimer</button>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Tailles et états</div>
+        <div class="exemple-rendu demo">
+<div class="sc-ligne">
+  <button class="sc-btn sc-btn--principal sc-btn--petit">Petit</button>
+  <button class="sc-btn sc-btn--principal">Normal</button>
+  <button class="sc-btn sc-btn--principal sc-btn--grand">Grand</button>
+  <button class="sc-btn sc-btn--principal" disabled>Désactivé</button>
+  <button class="sc-btn sc-btn--principal" disabled><span class="sc-chargement"></span>Enregistrement…</button>
+  <button class="sc-btn sc-btn--principal sc-btn--bloc">Pleine largeur (sc-btn--bloc)</button>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Étiquettes ===== -->
+    <section id="tags" class="doc-section">
+      <p class="doc-num">07</p>
+      <h2 class="sc-h2">Étiquettes et codes de compétence</h2>
+      <p class="doc-intro">Les <code>sc-tag</code> servent aux statuts et rôles. Les codes de compétence ont leur propre composant, <code>sc-comp</code>, avec la couleur de leur bloc sur le côté : on reconnaît le bloc d'un coup d'œil.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Statuts et rôles</div>
+        <div class="exemple-rendu demo">
+<div class="sc-ligne">
+  <span class="sc-tag sc-tag--vert"><span class="sc-tag__point"></span>Validée</span>
+  <span class="sc-tag sc-tag--ambre"><span class="sc-tag__point"></span>En attente</span>
+  <span class="sc-tag sc-tag--rouge"><span class="sc-tag__point"></span>Refusée</span>
+  <span class="sc-tag sc-tag--bleu">collaborateur</span>
+  <span class="sc-tag sc-tag--encre">rh</span>
+  <span class="sc-tag sc-tag--citron">Nouveau</span>
+  <span class="sc-tag">Bloc 1</span>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Codes de compétence <small>un bloc = une couleur</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-ligne">
+  <span class="sc-comp sc-comp--b1">B1.1</span>
+  <span class="sc-comp sc-comp--b1">B1.2</span>
+  <span class="sc-comp sc-comp--b2">B2.3</span>
+  <span class="sc-comp sc-comp--b3">B3.1</span>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Alertes ===== -->
+    <section id="alertes" class="doc-section">
+      <p class="doc-num">08</p>
+      <h2 class="sc-h2">Alertes</h2>
+      <p class="doc-intro">Pour tous les retours après une action. Toujours une icône (on ne compte pas que sur la couleur) et un titre court.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Les 4 types</div>
+        <div class="exemple-rendu demo">
+<div class="sc-pile">
+  <div class="sc-alerte sc-alerte--succes">
+    <svg class="sc-icone"><use href="#i-valide"/></svg>
+    <div><strong class="sc-alerte__titre">Profil mis à jour</strong>Vos modifications ont bien été enregistrées.</div>
+  </div>
+  <div class="sc-alerte sc-alerte--erreur">
+    <svg class="sc-icone"><use href="#i-erreur"/></svg>
+    <div><strong class="sc-alerte__titre">Connexion impossible</strong>Email ou mot de passe incorrect.</div>
+  </div>
+  <div class="sc-alerte sc-alerte--attention">
+    <svg class="sc-icone"><use href="#i-alerte"/></svg>
+    <div><strong class="sc-alerte__titre">Session bientôt expirée</strong>Enregistrez votre travail.</div>
+  </div>
+  <div class="sc-alerte sc-alerte--info">
+    <svg class="sc-icone"><use href="#i-info"/></svg>
+    <div><strong class="sc-alerte__titre">Nouveauté</strong>Vous pouvez maintenant joindre un fichier à une réalisation.</div>
+  </div>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Cartes ===== -->
+    <section id="cartes" class="doc-section">
+      <p class="doc-num">09</p>
+      <h2 class="sc-h2">Cartes</h2>
+      <p class="doc-intro">Pas d'ombres floues : des cartes blanches à bord fin sur fond papier. Le relief vient des contrastes (bandeau encre, chiffres en gros, jauges), pas des effets.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Bandeau d'accueil <small>avec anneau de progression en SVG</small></div>
+        <div class="exemple-rendu demo">
+<section class="sc-bandeau">
+  <div>
+    <p class="sc-surtitre">Espace collaborateur</p>
+    <h1 class="sc-h1">Bonjour Marie, vous avez validé <span class="sc-marque--plein">8 compétences</span> ce semestre.</h1>
+    <p class="sc-bandeau__texte">Il vous reste 4 compétences à documenter avant la prochaine évaluation.</p>
+    <div class="sc-ligne">
+      <a href="#" class="sc-btn sc-btn--accent"><svg class="sc-icone"><use href="#i-plus"/></svg>Nouvelle réalisation</a>
+      <a href="#" class="sc-btn sc-btn--clair">Voir mes compétences<svg class="sc-icone"><use href="#i-fleche"/></svg></a>
+    </div>
+  </div>
+  <svg class="sc-anneau" viewBox="0 0 120 120" role="img" aria-label="Progression globale : 67 %">
+    <circle class="sc-anneau__fond" cx="60" cy="60" r="50"/>
+    <circle class="sc-anneau__valeur" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="67 100"/>
+    <text class="sc-anneau__chiffre" x="60" y="62">67%</text>
+    <text class="sc-anneau__legende" x="60" y="80">acquis</text>
+  </svg>
+</section>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Carte de statistique <small>avec jauge segmentée</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-grille">
+  <article class="sc-stat">
+    <div class="sc-stat__haut">Compétences suivies<span class="sc-stat__icone"><svg class="sc-icone"><use href="#i-cible"/></svg></span></div>
+    <div class="sc-stat__chiffre">12</div>
+    <div class="sc-jauge"><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span class="plein"></span><span></span><span></span><span></span><span></span></div>
+    <div class="sc-stat__pied">8 validées sur 12</div>
+  </article>
+  <article class="sc-stat">
+    <div class="sc-stat__haut">Réalisations<span class="sc-stat__icone sc-stat__icone--vert"><svg class="sc-icone"><use href="#i-dossier"/></svg></span></div>
+    <div class="sc-stat__chiffre">4</div>
+    <div class="sc-stat__pied"><span class="sc-tag sc-tag--vert">+2</span>depuis le mois dernier</div>
+  </article>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Liste de compétences <small>niveau sur 4 segments</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-carte">
+  <div class="sc-carte__entete">
+    <h2 class="sc-h3">Mes compétences</h2>
+    <a href="#" class="sc-lien">Tout voir<svg class="sc-icone sc-icone--petite"><use href="#i-fleche"/></svg></a>
+  </div>
+  <ul class="sc-liste">
+    <li class="sc-competence">
+      <span class="sc-comp sc-comp--b1">B1.1</span>
+      <div>
+        <div class="sc-competence__titre">Gérer le patrimoine informatique</div>
+        <div class="sc-texte-2">2 réalisations</div>
+      </div>
+      <div class="sc-competence__niveau">
+        Avancé
+        <div class="sc-jauge"><span class="plein"></span><span class="plein"></span><span class="plein"></span><span></span></div>
+      </div>
+    </li>
+  </ul>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Jauges et pastilles d'icône <small>3 couleurs</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-grille">
+  <div class="sc-pile">
+    <span class="sc-stat__icone"><svg class="sc-icone"><use href="#i-cible"/></svg></span>
+    <div class="sc-jauge"><span class="plein"></span><span class="plein"></span><span class="plein"></span><span></span></div>
+  </div>
+  <div class="sc-pile">
+    <span class="sc-stat__icone sc-stat__icone--vert"><svg class="sc-icone"><use href="#i-dossier"/></svg></span>
+    <div class="sc-jauge sc-jauge--vert"><span class="plein"></span><span class="plein"></span><span></span><span></span></div>
+  </div>
+  <div class="sc-pile">
+    <span class="sc-stat__icone sc-stat__icone--ambre"><svg class="sc-icone"><use href="#i-horloge"/></svg></span>
+    <div class="sc-jauge sc-jauge--ambre"><span class="plein"></span><span></span><span></span><span></span></div>
+  </div>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Liste de détails et texte coupé <small>page détail d'une réalisation</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-carte">
+  <dl class="sc-details">
+    <dt>Type</dt>
+    <dd><span class="sc-tag sc-tag--bleu">Professionnelle</span></dd>
+    <dt>Début</dt>
+    <dd class="sc-code">2026-09-02</dd>
+    <dt>Aperçu</dt>
+    <dd><span class="sc-tronque-2">Installation et configuration de GLPI sur une VM Debian pour le suivi du parc informatique, avec import de l'inventaire via l'agent et création des profils techniciens. Ce texte est coupé après 2 lignes.</span></dd>
+  </dl>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">État vide <small>remplace « Aucune compétence trouvée. »</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-vide">
+  <svg class="sc-icone sc-icone--grande"><use href="#i-calques"/></svg>
+  <p class="sc-vide__titre">Aucune compétence trouvée</p>
+  <p>Modifiez vos filtres ou ajoutez une première réalisation.</p>
+  <a href="#" class="sc-btn sc-btn--contour sc-btn--petit"><svg class="sc-icone"><use href="#i-plus"/></svg>Ajouter une réalisation</a>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Formulaires ===== -->
+    <section id="formulaires" class="doc-section">
+      <p class="doc-num">10</p>
+      <h2 class="sc-h2">Formulaires</h2>
+      <p class="doc-intro">Chaque champ = un <code>sc-champ</code> qui contient un <code>label</code> relié par <code>for</code> / <code>id</code>, le champ, puis l'aide ou l'erreur. Un champ en erreur prend la classe <code>est-invalide</code>.</p>
+      <p class="doc-intro"><strong>Formulaire compact :</strong> <code>sc-form-colonnes</code> (sur la carte) + deux <code>sc-form-colonne</code>. Sur ordinateur, les deux colonnes sont côte à côte et la liste <code>sc-defilement</code> de droite remplit la hauteur : le formulaire tient sur l'écran sans défiler (vérifié en 1920 × 1000 et 1366 × 768). Sous 960 px, les colonnes s'empilent. Les cartes de choix ont une variante <code>sc-cartes-choix--compact</code> (sur une ligne, sans description).</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Mon profil</div>
+        <div class="exemple-rendu demo">
+<form class="sc-carte sc-pile">
+  <div class="sc-input-icone">
+    <svg class="sc-icone"><use href="#i-recherche"/></svg>
+    <input class="sc-input" type="search" placeholder="Rechercher une compétence…" aria-label="Rechercher">
+  </div>
+  <div class="sc-grille">
+    <div class="sc-champ">
+      <label class="sc-label" for="nom">Nom</label>
+      <input class="sc-input" id="nom" type="text" placeholder="Dupont">
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="prenom">Prénom</label>
+      <input class="sc-input" id="prenom" type="text" placeholder="Marie">
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="email">Email</label>
+      <input class="sc-input est-invalide" id="email" type="email" value="marie@">
+      <span class="sc-erreur"><svg class="sc-icone sc-icone--petite"><use href="#i-erreur"/></svg>Adresse email invalide.</span>
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="role">Rôle</label>
+      <input class="sc-input" id="role" type="text" value="collaborateur" disabled>
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="bloc">Bloc</label>
+      <select class="sc-input" id="bloc">
+        <option>Tous les blocs</option>
+        <option>Bloc 1</option>
+        <option>Bloc 2</option>
+      </select>
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="mdp">Nouveau mot de passe</label>
+      <input class="sc-input" id="mdp" type="password">
+      <span class="sc-aide">Laisser vide pour conserver l'actuel.</span>
+    </div>
+  </div>
+  <div class="sc-ligne">
+    <button class="sc-btn sc-btn--principal" type="submit">Enregistrer les modifications</button>
+    <button class="sc-btn sc-btn--discret" type="button">Annuler</button>
+  </div>
+</form>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Formulaire compact en 2 colonnes <small>Nouvelle réalisation · tient sur un écran d'ordinateur</small></div>
+        <div class="exemple-rendu demo">
+<form class="sc-carte sc-form-colonnes">
+  <section class="sc-form-colonne">
+    <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">01</span>La réalisation</h2>
+    <div class="sc-cartes-choix sc-cartes-choix--compact" role="radiogroup" aria-label="Type de réalisation">
+      <label class="sc-carte-choix">
+        <input type="radio" name="type-compact" checked>
+        <span class="sc-carte-choix__icone"><svg class="sc-icone"><use href="#i-mallette"/></svg></span>
+        <span class="sc-carte-choix__titre">Professionnelle</span>
+        <span class="sc-carte-choix__coche"><svg class="sc-icone"><use href="#i-check"/></svg></span>
+      </label>
+      <label class="sc-carte-choix">
+        <input type="radio" name="type-compact">
+        <span class="sc-carte-choix__icone"><svg class="sc-icone"><use href="#i-utilisateur"/></svg></span>
+        <span class="sc-carte-choix__titre">Personnelle</span>
+        <span class="sc-carte-choix__coche"><svg class="sc-icone"><use href="#i-check"/></svg></span>
+      </label>
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="nom-compact">Nom de la réalisation</label>
+      <input class="sc-input" id="nom-compact" type="text">
+    </div>
+    <div class="sc-champ">
+      <label class="sc-label" for="desc-compact">Description</label>
+      <textarea class="sc-input" id="desc-compact" rows="3"></textarea>
+    </div>
+  </section>
+  <section class="sc-form-colonne">
+    <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">02</span>Compétences mobilisées</h2>
+    <div class="sc-defilement">
+      <label class="sc-choix"><input type="checkbox" checked><span class="sc-comp sc-comp--b1">1.1.1</span><span>Recenser et identifier les ressources numériques</span></label>
+      <label class="sc-choix"><input type="checkbox"><span class="sc-comp sc-comp--b1">1.1.2</span><span>Exploiter des référentiels, normes et standards</span></label>
+      <label class="sc-choix"><input type="checkbox"><span class="sc-comp sc-comp--b2">2.1.1</span><span>Analyser un besoin exprimé</span></label>
+    </div>
+  </section>
+</form>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Section numérotée et cartes de choix <small>formulaire Nouvelle réalisation · clique sur une carte</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-carte">
+  <section class="sc-form-section">
+    <div>
+      <p class="sc-form-section__num">01</p>
+      <h2 class="sc-h3">Type de réalisation</h2>
+      <p class="sc-form-section__aide">Dans quel cadre avez-vous mené ce travail ?</p>
+    </div>
+    <div class="sc-form-section__champs">
+      <div class="sc-cartes-choix" role="radiogroup" aria-label="Type de réalisation">
+        <label class="sc-carte-choix">
+          <input type="radio" name="type-demo" checked>
+          <span class="sc-carte-choix__icone"><svg class="sc-icone"><use href="#i-mallette"/></svg></span>
+          <span>
+            <span class="sc-carte-choix__titre">Professionnelle</span>
+            <span class="sc-carte-choix__texte">Stage, alternance, mission en entreprise</span>
+          </span>
+          <span class="sc-carte-choix__coche"><svg class="sc-icone"><use href="#i-check"/></svg></span>
+        </label>
+        <label class="sc-carte-choix">
+          <input type="radio" name="type-demo">
+          <span class="sc-carte-choix__icone"><svg class="sc-icone"><use href="#i-utilisateur"/></svg></span>
+          <span>
+            <span class="sc-carte-choix__titre">Personnelle</span>
+            <span class="sc-carte-choix__texte">Projet perso, cours, veille technologique</span>
+          </span>
+          <span class="sc-carte-choix__coche"><svg class="sc-icone"><use href="#i-check"/></svg></span>
+        </label>
+      </div>
+      <div class="sc-champ">
+        <label class="sc-label" for="source-demo">Source <span class="sc-label__note">optionnel</span></label>
+        <div class="sc-input-icone">
+          <svg class="sc-icone"><use href="#i-lien"/></svg>
+          <input class="sc-input" id="source-demo" type="text" placeholder="Lien, entreprise ou cours">
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Barre d'actions <small>reste collée en bas de l'écran</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-barre-actions">
+  <span class="sc-barre-actions__info"><strong>3</strong> compétence(s) sélectionnée(s)</span>
+  <button type="submit" class="sc-btn sc-btn--accent"><svg class="sc-icone"><use href="#i-check"/></svg>Enregistrer la réalisation</button>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Choix et zone de texte <small>formulaire Nouvelle réalisation</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-carte sc-pile">
+  <div class="sc-champ">
+    <span id="type-label" class="sc-label">Type de réalisation *</span>
+    <div class="sc-segment" role="radiogroup" aria-labelledby="type-label">
+      <label><input type="radio" name="type" value="pro" checked><span>Professionnelle</span></label>
+      <label><input type="radio" name="type" value="perso"><span>Personnelle</span></label>
+    </div>
+  </div>
+  <div class="sc-champ">
+    <label class="sc-label" for="description">Description *</label>
+    <textarea class="sc-input" id="description" rows="3"></textarea>
+  </div>
+  <div class="sc-defilement">
+    <label class="sc-choix">
+      <input type="checkbox" checked>
+      <span class="sc-comp sc-comp--b1">1.1.1</span>
+      <span>Recenser et identifier les ressources numériques</span>
+    </label>
+    <label class="sc-choix">
+      <input type="checkbox">
+      <span class="sc-comp sc-comp--b1">1.1.2</span>
+      <span>Exploiter des référentiels, normes et standards</span>
+    </label>
+  </div>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Tableaux ===== -->
+    <section id="tableaux" class="doc-section">
+      <p class="doc-num">11</p>
+      <h2 class="sc-h2">Tableaux</h2>
+      <p class="doc-intro">Toujours dans un <code>sc-tableau-cadre</code> : sur téléphone, le tableau défile sur le côté au lieu de casser la page. En-têtes en mono, filet épais sous l'en-tête.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Référentiel</div>
+        <div class="exemple-rendu demo">
+<div class="sc-tableau-cadre">
+  <table class="sc-tableau">
+    <thead>
+      <tr><th>Code</th><th>Libellé</th><th>Bloc</th><th>Statut</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="sc-comp sc-comp--b1">B1.1</span></td>
+        <td>Gérer le patrimoine informatique</td>
+        <td>Bloc 1</td>
+        <td><span class="sc-tag sc-tag--vert"><span class="sc-tag__point"></span>Validée</span></td>
+      </tr>
+      <tr>
+        <td><span class="sc-comp sc-comp--b2">B2.3</span></td>
+        <td>Développer la présence en ligne</td>
+        <td>Bloc 2</td>
+        <td><span class="sc-tag sc-tag--ambre"><span class="sc-tag__point"></span>En attente</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section" style="padding-top:0">
+      <div class="exemple">
+        <div class="exemple-titre">Lignes dépliables <small>page Compétences · aria-expanded="true" = ouverte</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-tableau-cadre">
+  <table class="sc-tableau">
+    <thead>
+      <tr><th class="sc-tableau__col-code">Code</th><th>Nom</th></tr>
+    </thead>
+    <tbody>
+      <tr class="sc-tableau__groupe" tabindex="0" aria-expanded="true">
+        <td><span class="sc-ligne"><svg class="sc-icone sc-icone--petite sc-tableau__chevron"><use href="#i-chevron"/></svg>1.1</span></td>
+        <td>Gérer le patrimoine informatique</td>
+      </tr>
+      <tr class="sc-tableau__enfant">
+        <td><span class="sc-comp sc-comp--b1">1.1.1</span></td>
+        <td>Recenser et identifier les ressources numériques</td>
+      </tr>
+      <tr class="sc-tableau__groupe" tabindex="0" aria-expanded="false">
+        <td><span class="sc-ligne"><svg class="sc-icone sc-icone--petite sc-tableau__chevron"><use href="#i-chevron"/></svg>1.2</span></td>
+        <td>Répondre aux incidents et aux demandes</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">Suggestions sous un champ <small>autocomplétion</small></div>
+        <div class="exemple-rendu demo" style="padding-bottom: 150px">
+<div class="sc-suggestions-cadre">
+  <div class="sc-input-icone">
+    <svg class="sc-icone"><use href="#i-recherche"/></svg>
+    <input class="sc-input" type="text" value="ress" aria-label="Rechercher une compétence">
+  </div>
+  <ul class="sc-suggestions">
+    <li><button type="button"><span class="sc-comp sc-comp--b1">1.1.1</span>Recenser et identifier les ressources numériques</button></li>
+    <li><button type="button"><span class="sc-comp sc-comp--b1">1.3.2</span>Gérer les ressources partagées</button></li>
+  </ul>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Menu ===== -->
+    <section id="menu" class="doc-section">
+      <p class="doc-num">12</p>
+      <h2 class="sc-h2">Menu de navigation</h2>
+      <p class="doc-intro">Le lien de la page en cours est souligné en citron. Dans Vue, on utilise <code>&lt;RouterLink class="sc-nav__lien"&gt;</code> : vue-router ajoute tout seul la classe <code>router-link-active</code>, déjà prévue dans Socle.</p>
+      <p class="doc-intro"><strong>Ajouter une page au menu :</strong> une ligne dans <code>LIENS_PAR_ROLE</code> (<code>src/components/MenuPrincipal.vue</code>). Sur téléphone, les liens forment une barre d'onglets en bas de l'écran (4 maximum) ; sur ordinateur, le nombre de liens visibles dépend de la largeur de l'écran (réglage <code>PALIERS</code>). Au-delà, les derniers liens passent automatiquement dans un bouton <strong>« Plus »</strong> : menu déroulant sur ordinateur, feuille qui monte du bas sur téléphone. L'ordre de la liste décide de ce qui reste visible.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">Barre de navigation</div>
+        <div class="exemple-rendu demo">
+<nav class="sc-nav" style="border-radius: var(--sc-rayon-lg)">
+  <a href="#" class="sc-nav__logo"><img class="sc-nav__logo-img" src="../src/assets/logo_SC.png" alt="Suivi Compétences"></a>
+  <div class="sc-nav__liens">
+    <a href="#" class="sc-nav__lien est-actif">Accueil</a>
+    <a href="#" class="sc-nav__lien">Compétences</a>
+    <a href="#" class="sc-nav__lien">Réalisations</a>
+    <a href="#" class="sc-nav__lien">Mon profil</a>
+  </div>
+  <span class="sc-avatar">MD</span>
+</nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Mise en page ===== -->
+    <section id="mise-en-page" class="doc-section">
+      <p class="doc-num">13</p>
+      <h2 class="sc-h2">Mise en page</h2>
+      <p class="doc-intro">Pas de grille à 12 colonnes à calculer. <code>sc-grille</code> place <strong>autant de colonnes que la largeur le permet</strong> (220 px minimum chacune) et passe toute seule en une colonne sur téléphone. <code>sc-pile</code> empile verticalement, <code>sc-ligne</code> aligne horizontalement. Redimensionne la fenêtre pour voir.</p>
+
+      <div class="exemple">
+        <div class="exemple-titre">sc-grille</div>
+        <div class="exemple-rendu demo">
+<div class="sc-grille">
+  <div class="sc-carte">1</div>
+  <div class="sc-carte">2</div>
+  <div class="sc-carte">3</div>
+  <div class="sc-carte">4</div>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">sc-grille--large <small>colonnes de 320 px minimum (2 cartes côte à côte)</small></div>
+        <div class="exemple-rendu demo">
+<div class="sc-grille sc-grille--large">
+  <div class="sc-carte">Graphique</div>
+  <div class="sc-carte">Liste</div>
+</div>
+        </div>
+      </div>
+
+      <div class="exemple">
+        <div class="exemple-titre">En-tête de section, largeur limitée, texte selon l'écran</div>
+        <div class="exemple-rendu demo">
+<div class="sc-etroit sc-pile">
+  <div class="sc-entete-section">
+    <h2 class="sc-h3">Titre de section</h2>
+    <span class="sc-tag">3 éléments</span>
+  </div>
+  <p>Ce bloc ne dépasse pas 780 px de large (sc-etroit), pratique pour un formulaire seul.</p>
+  <p>
+    <span class="sc-masque-mobile">Texte visible seulement sur ordinateur (sc-masque-mobile).</span>
+    <span class="sc-visible-mobile">Texte visible seulement sur téléphone (sc-visible-mobile).</span>
+  </p>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Règles ===== -->
+    <section id="regles" class="doc-section">
+      <p class="doc-num">14</p>
+      <h2 class="sc-h2">Règles à respecter</h2>
+      <div class="doc-deux" style="margin-top:20px">
+        <div class="sc-carte">
+          <h3 class="sc-h3" style="margin-bottom:14px">À faire</h3>
+          <ul class="doc-liste">
+            <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span>Utiliser les variables <code>--sc-</code> pour toute couleur, taille ou espacement.</span></li>
+            <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span>Un seul <code>sc-btn--principal</code> par zone, un <code>sc-btn--accent</code> pour l'action phare du site.</span></li>
+            <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span>Les icônes du sprite SVG, avec un texte à côté (ou un <code>aria-label</code>).</span></li>
+            <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span>Un <code>label</code> sur chaque champ de formulaire.</span></li>
+            <li><svg class="sc-icone ok"><use href="#i-check"/></svg><span>Besoin d'un nouveau composant ? Voir avec Ethan pour l'ajouter à Socle et à cette page.</span></li>
+          </ul>
+        </div>
+        <div class="sc-carte">
+          <h3 class="sc-h3" style="margin-bottom:14px">À éviter</h3>
+          <ul class="doc-liste">
+            <li><svg class="sc-icone ko"><use href="#i-croix"/></svg><span>Des emojis dans l'interface.</span></li>
+            <li><svg class="sc-icone ko"><use href="#i-croix"/></svg><span>Le citron en couleur de texte (illisible sur fond clair).</span></li>
+            <li><svg class="sc-icone ko"><use href="#i-croix"/></svg><span>Des couleurs ou tailles en dur (<code>style="color:#2B4EFF"</code>).</span></li>
+            <li><svg class="sc-icone ko"><use href="#i-croix"/></svg><span>Des ombres floues, des dégradés décoratifs, des effets de verre.</span></li>
+            <li><svg class="sc-icone ko"><use href="#i-croix"/></svg><span>Mélanger Socle et Bootstrap sur une même page.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Index ===== -->
+    <section id="index" class="doc-section">
+      <p class="doc-num">15</p>
+      <h2 class="sc-h2">Index de toutes les classes</h2>
+      <p class="doc-intro">Liste générée automatiquement à partir de <code>socle.css</code> : elle est donc toujours complète et à jour. Cliquez sur une classe pour la copier. Les classes d'état (<code>est-actif</code>, <code>est-invalide</code>, <code>est-ouvert</code>, <code>plein</code>) s'ajoutent en plus d'une classe <code>sc-</code>.</p>
+      <div class="sc-input-icone" style="max-width:360px;margin-bottom:16px">
+        <svg class="sc-icone"><use href="#i-recherche"/></svg>
+        <input class="sc-input" id="filtre-index" type="search" placeholder="Filtrer (ex : btn, tableau…)" aria-label="Filtrer les classes">
+      </div>
+      <div class="sc-tableau-cadre">
+        <table class="sc-tableau">
+          <thead><tr><th>Classe</th><th>Où la voir</th></tr></thead>
+          <tbody id="index-classes"></tbody>
+        </table>
+      </div>
+      <p class="sc-texte-2" id="index-total" style="margin-top:12px"></p>
+    </section>
+
+  </main>
+
+  <script>
+    const racine = getComputedStyle(document.documentElement)
+    const lireVar = nom => racine.getPropertyValue(nom).trim()
+
+    // ================= Copier dans le presse-papier =================
+    function copier(texte, cible) {
+      if (!navigator.clipboard) return
+      navigator.clipboard.writeText(texte).then(() => {
+        if (!cible) return
+        const avant = cible.textContent
+        cible.textContent = 'Copié !'
+        setTimeout(() => (cible.textContent = avant), 1200)
+      }, () => {})
+    }
+
+    // ================= Couleurs (lues directement dans socle.css) =================
+    const COULEURS = [
+      ['--sc-encre', 'Encre', 'Texte, menu, bandeau'],
+      ['--sc-papier', 'Papier', 'Fond de page'],
+      ['--sc-blanc', 'Blanc', 'Fond des cartes'],
+      ['--sc-bleu', 'Bleu', 'Actions, liens, focus'],
+      ['--sc-citron', 'Citron', 'Accent, en fond uniquement'],
+      ['--sc-gris', 'Gris', 'Texte secondaire'],
+      ['--sc-ligne', 'Ligne', 'Bordures'],
+      ['--sc-vert', 'Vert', 'Succès, bloc 2'],
+      ['--sc-ambre', 'Ambre', 'Attention, bloc 3'],
+      ['--sc-rouge', 'Rouge', 'Erreur, suppression']
+    ]
+    document.getElementById('pastilles').innerHTML = COULEURS.map(([variable, nom, usage]) => `
+      <button class="pastille" type="button" data-copie="var(${variable})">
+        <div class="pastille__couleur" style="background:var(${variable})"></div>
+        <div class="pastille__infos">
+          <strong>${nom}</strong>
+          <code>${variable}</code>
+          <span>${lireVar(variable).toUpperCase()} · ${usage}</span>
+        </div>
+      </button>`).join('')
+
+    // ================= Échelle d'espacement =================
+    document.getElementById('echelle').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+      const valeur = lireVar(`--sc-${n}`)
+      return `<div><code>--sc-${n}</code><span>${valeur}</span><i style="width:${valeur}"></i></div>`
+    }).join('')
+
+    // ================= Galerie d'icônes (générée depuis le sprite) =================
+    document.getElementById('liste-icones').innerHTML = [...document.querySelectorAll('#sprite symbol')].map(s => `
+      <button type="button" data-copie='<svg class="sc-icone"><use href="#${s.id}"/></svg>'>
+        <svg class="sc-icone"><use href="#${s.id}"/></svg>
+        <span>${s.id}</span>
+      </button>`).join('')
+
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-copie]')
+      if (el) copier(el.dataset.copie, el.querySelector('span:last-child'))
+    })
+
+    // ================= Blocs de code =================
+    const echapper = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    function colorer(html) {
+      return echapper(html).replace(/&lt;(\/?)([\w-]+)([\s\S]*?)(\/?)&gt;/g, (m, slash, tag, attrs, auto) => {
+        const a = attrs.replace(/([\w:@-]+)(=)("[^"]*")/g, '<span class="attr">$1</span>$2<span class="val">$3</span>')
+        return `<span class="tag">&lt;${slash}${tag}</span>${a}<span class="tag">${auto}&gt;</span>`
+      })
+    }
+
+    document.querySelectorAll('.demo').forEach(demo => {
+      const lignes = demo.innerHTML.replace(/^\n+|\s+$/g, '').split('\n')
+      const retrait = Math.min(...lignes.filter(l => l.trim()).map(l => l.match(/^ */)[0].length))
+      const code = lignes.map(l => l.slice(retrait)).join('\n')
+
+      const bloc = document.createElement('div')
+      bloc.className = 'exemple-code'
+      bloc.innerHTML = `<button class="btn-copier" type="button">Copier</button><pre><code>${colorer(code)}</code></pre>`
+      bloc.querySelector('.btn-copier').addEventListener('click', ev => copier(code, ev.target))
+      demo.after(bloc)
+    })
+
+    // Blocs de code écrits à la main (ex : fichier .vue) : bouton Copier aussi
+    document.querySelectorAll('.code-statique').forEach(bloc => {
+      const bouton = document.createElement('button')
+      bouton.className = 'btn-copier'
+      bouton.type = 'button'
+      bouton.textContent = 'Copier'
+      bouton.addEventListener('click', () => copier(bloc.querySelector('code').textContent, bouton))
+      bloc.prepend(bouton)
+    })
+
+    // ================= Index de toutes les classes (lu dans socle.css) =================
+    // Classes utilisées seulement par les composants Vue (pas d'exemple sur cette page)
+    const UTILISEES_PAR_VUE = {
+      'sc-entete-app': 'En-tête du menu · MenuPrincipal.vue',
+      'sc-page': 'Zone de contenu sous le menu · App.vue',
+      'sc-menu-plus': 'Panneau « Plus » · MenuPrincipal.vue',
+      'sc-menu-plus__titre': 'Panneau « Plus » · MenuPrincipal.vue',
+      'sc-menu-plus__lien': 'Panneau « Plus » · MenuPrincipal.vue',
+      'sc-nav__plus': 'Bouton « Plus » · MenuPrincipal.vue',
+      'sc-nav__plus-cadre': 'Bouton « Plus » · MenuPrincipal.vue',
+      'sc-nav__plus-chevron': 'Bouton « Plus » · MenuPrincipal.vue',
+      'sc-nav__icone': 'Icônes des onglets mobiles · MenuPrincipal.vue',
+      'sc-nav__nom': 'Nom à côté du logo · MenuPrincipal.vue',
+      'sc-voile': 'Fond sombre derrière « Plus » · MenuPrincipal.vue',
+      'sc-conteneur': 'Largeur maximale du contenu (1120 px) · App.vue',
+      'sc-defilement__vide': 'Message « liste vide » dans un sc-defilement · FormulaireRealisation.vue',
+      'sc-logo': 'Carré citron « SC » (remplacé par le logo image, plus utilisé)'
+    }
+
+    function classesDeSocle() {
+      const classes = new Set()
+      const parcourir = regles => {
+        for (const regle of regles) {
+          if (regle.cssRules) parcourir(regle.cssRules)
+          if (regle.selectorText) {
+            for (const m of regle.selectorText.matchAll(/\.(sc-[a-z0-9_-]+)/g)) classes.add(m[1])
+          }
+        }
+      }
+      for (const feuille of document.styleSheets) {
+        try { parcourir(feuille.cssRules) } catch (e) { /* feuille externe (polices) */ }
+      }
+      return [...classes].sort()
+    }
+
+    const classes = classesDeSocle()
+    const lignesIndex = classes.map(nom => {
+      const exemple = document.querySelector('main .demo .' + CSS.escape(nom) + ', main .demo.' + CSS.escape(nom))
+      let section = exemple ? exemple.closest('main > section') : null
+      while (section && !section.id) section = section.previousElementSibling
+      let ou = '<span class="sc-texte-2">—</span>'
+      if (section) ou = '<a class="sc-lien" href="#' + section.id + '">' + section.querySelector('h2').textContent + '</a>'
+      else if (UTILISEES_PAR_VUE[nom]) ou = '<span class="sc-texte-2">' + UTILISEES_PAR_VUE[nom] + '</span>'
+      return '<tr data-nom="' + nom + '"><td><button type="button" class="pastille-classe" data-copie="' + nom + '"><code>' + nom + '</code><span></span></button></td><td>' + ou + '</td></tr>'
+    })
+    document.getElementById('index-classes').innerHTML = lignesIndex.join('')
+    document.getElementById('index-total').textContent = classes.length
+      ? classes.length + ' classes dans socle.css.'
+      : "Impossible de lire socle.css : ouvrez cette page avec le serveur (npm run dev, puis http://localhost:5173/docs/charte-socle.html)."
+
+    document.getElementById('filtre-index').addEventListener('input', e => {
+      const terme = e.target.value.trim().toLowerCase()
+      document.querySelectorAll('#index-classes tr').forEach(tr => {
+        tr.hidden = terme !== '' && !tr.dataset.nom.includes(terme)
+      })
+    })
+
+    // Les liens et formulaires de démonstration ne font rien
+    document.querySelectorAll('.demo a[href="#"], .apercu a[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()))
+    document.querySelectorAll('.demo form').forEach(f => f.addEventListener('submit', e => e.preventDefault()))
+  </script>
+</body>
+</html>
