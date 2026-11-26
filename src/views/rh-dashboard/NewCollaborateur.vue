@@ -1,7 +1,20 @@
 <script setup>
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+
+const supabaseCreation = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false
+    }
+  }
+)
 
 const nom = ref('')
 const prenom = ref('')
@@ -17,27 +30,35 @@ async function creerCollaborateur() {
   messageErreur.value = ''
 
   try {
-    const { error } = await supabase.functions.invoke('create-collaborateur', {
-      body: {
-        nom: nom.value.trim(),
-        prenom: prenom.value.trim(),
-        email: email.value.trim(),
-        password: motDePasse.value
+    // 1. Création du compte via GoTrue (sans déconnecter le RH)
+    const { data, error } = await supabaseCreation.auth.signUp({
+      email: email.value.trim(),
+      password: motDePasse.value,
+      options: {
+        data: {
+          nom: nom.value.trim(),
+          prenom: prenom.value.trim()
+        }
       }
     })
 
     if (error) {
-      const response = error.context && typeof error.context.json === 'function'
-        ? await error.context.json().catch(() => null)
-        : null
-      const status = error.context && typeof error.context.status === 'number'
-        ? error.context.status
-        : null
-      messageErreur.value = response?.error
-        || response?.message
-        || (status === 404
-          ? 'La fonction create-collaborateur n’est pas déployée sur Supabase.'
-          : error.message)
+      messageErreur.value = error.message
+      return
+    }
+
+    if (!data?.user?.id) {
+      messageErreur.value = 'Utilisateur créé mais identifiant introuvable.'
+      return
+    }
+
+    // 2. Attribution du rôle PostgreSQL 'collaborateur' dans auth.users
+    const { error: roleError } = await supabase.rpc('definir_role_collaborateur', {
+      user_uuid: data.user.id
+    })
+
+    if (roleError) {
+      messageErreur.value = roleError.message
       return
     }
 
@@ -47,8 +68,7 @@ async function creerCollaborateur() {
     email.value = ''
     motDePasse.value = ''
   } catch (error) {
-    messageErreur.value = error.message || 'Impossible de contacter le service de création.'
-    console.error('Erreur lors de la création du collaborateur :', error)
+    messageErreur.value = error.message || 'Impossible de créer le collaborateur.'
   } finally {
     enCours.value = false
   }
