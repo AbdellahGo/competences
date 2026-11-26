@@ -201,13 +201,10 @@ onMounted(async () => {
 
 <template>
     <div class="layout">
-
         <RhSideBar/>
-
         <div class="rh-dashboard">
-
             <!-- Navbar -->
-            <RhNavBar/>
+            <RhNavBar title="Dashboard RH" />
 
             <div class="details">
 
@@ -337,3 +334,13 @@ onMounted(async () => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.layout {
+    display: flex;
+    gap: 10px;
+}
+.rh-dashboard {
+    width: 80%;
+}
+</style>
