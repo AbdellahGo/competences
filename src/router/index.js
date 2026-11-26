@@ -6,6 +6,7 @@ import Dashboard from "@/components/Dashboard.vue"
 
 import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
 import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
+import NewCollaborateur from "@/views/rh-dashboard/NewCollaborateur.vue"
 
 import Realisations from "@/views/Realisations/Realisations.vue"
 import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
@@ -121,6 +122,16 @@ const routes = [
       roles: ['rh']
     }
   },
+  {
+    path: '/rh/newcollaborateur',
+    name: 'rh-new-collaborateur',
+    component: NewCollaborateur,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+
   {
     path: '/profil',
     name: 'profil',

@@ -1,26 +1,39 @@
 <script setup>
+defineProps({
+    title: {
+        type: String,
+        default: 'Dashboard RH'
+    }
+})
 </script>
 
 <template>
-    <div class="navbar">
+    <header class="navbar">
+
         <div class="breadcrumb">
             <span>COMPÉTENCES</span>
             <span>/</span>
-            <strong>Dashboard RH</strong>
+            <strong>{{ title }}</strong>
         </div>
 
         <div class="navbar-actions">
-            <input type="search" placeholder="Rechercher dans l'application..." />
 
-            <button class="notification-btn">
-                Notifications
+            <input
+                type="search"
+                placeholder="Rechercher dans l'application..."
+            />
+
+            <button class="notification-btn" type="button">
+                <i class="bi bi-bell"></i>
             </button>
 
             <div class="profile-avatar">
                 CM
             </div>
+
         </div>
-    </div>
+
+    </header>
 </template>
 
 <style scoped>

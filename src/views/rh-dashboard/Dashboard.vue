@@ -3,7 +3,6 @@ import { ref, onMounted, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import Icone from '@/components/Icone.vue'
 import RhNavBar from '@/components/RhNavBar.vue'
-import RhSideBar from '@/components/RhSideBar.vue'
 
 // icon = nom d'une icône du sprite Socle (voir components/IconesSprite.vue)
 const statsCardsData = ref([
@@ -204,7 +203,6 @@ onMounted(async () => {
 <template>
     <div>
         <!-- Composants d'Abdellah (barre latérale et barre du haut RH) -->
-        <RhSideBar/>
         <RhNavBar/>
 
         <!-- En-tête -->
