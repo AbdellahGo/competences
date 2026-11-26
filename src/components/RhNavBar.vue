@@ -37,54 +37,110 @@ defineProps({
 </template>
 
 <style scoped>
+/* Style Socle (variables --sc-* de assets/socle.css) — le HTML d'Abdellah n'est pas modifié */
+
 .navbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-    padding: 16px 30px;
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
+    gap: var(--sc-3) var(--sc-5);
+    margin-bottom: var(--sc-5);
+    /* Carte blanche, comme les autres blocs Socle, pour se détacher du fond papier */
+    padding: 10px 10px 10px var(--sc-5);
+    background: var(--sc-blanc);
+    border: 1px solid var(--sc-ligne);
+    border-radius: var(--sc-rayon-lg);
+    box-shadow: 0 1px 0 var(--sc-ligne);
 }
 
-.breadcrumb, .navbar-actions {
+/* Fil d'Ariane : même style que les surtitres Socle */
+.breadcrumb {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sc-2);
+    font: 500 12px var(--sc-police-code);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sc-gris);
+}
+.breadcrumb strong {
+    color: var(--sc-encre);
+    font-weight: 600;
+}
+
+.navbar-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--sc-2);
+    flex: 1 1 320px;
+    justify-content: flex-end;
 }
 
-.breadcrumb {
-    font-size: 13px;
-    color: #94a3b8;
-    margin: 0;
+/* Recherche : champ "papier" Socle avec une loupe dessinée en CSS */
+.navbar-actions input[type="search"] {
+    flex: 1 1 auto;
+    max-width: 360px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px 0 38px;
+    border: 1.5px solid transparent;
+    border-radius: var(--sc-rayon) var(--sc-rayon) 4px 4px;
+    background-color: var(--sc-champ);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2367677A' stroke-width='1.75' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 12px center;
+    background-size: 18px;
+    box-shadow: inset 0 -2px 0 var(--sc-ligne-forte);
+    color: var(--sc-encre);
+    font: 14px var(--sc-police);
+    transition: background-color var(--sc-transition), border-color var(--sc-transition), box-shadow var(--sc-transition);
+}
+.navbar-actions input[type="search"]::placeholder { color: #8F8B98; }
+.navbar-actions input[type="search"]:hover { background-color: var(--sc-champ-survol); }
+.navbar-actions input[type="search"]:focus {
+    outline: none;
+    background-color: var(--sc-blanc);
+    border-color: var(--sc-bleu);
+    border-radius: var(--sc-rayon);
+    box-shadow: 0 0 0 4px var(--sc-bleu-pale);
 }
 
-.breadcrumb strong {
-    color: #334155;
-}
-
-.navbar-actions input {
-    width: 260px;
-    padding: 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #f8fafc;
-}
-
+/* Bouton Notifications : bouton "contour" Socle avec une cloche dessinée en CSS */
 .notification-btn {
-    background: white;
-    border: 1px solid #e2e8f0;
-    padding: 9px 12px;
-    border-radius: 8px;
-    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-2);
+    height: 40px;
+    padding: 0 14px 0 38px;
+    border: 1.5px solid var(--sc-ligne-forte);
+    border-radius: var(--sc-rayon);
+    background: var(--sc-blanc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23161A33' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16V11a6 6 0 0 1 12 0v5l2 2H4z'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E") no-repeat 12px center / 18px;
+    color: var(--sc-encre);
+    font: 600 14px var(--sc-police);
+    white-space: nowrap;
     cursor: pointer;
+    transition: border-color var(--sc-transition), background-color var(--sc-transition);
+}
+.notification-btn:hover { border-color: var(--sc-encre); background-color: var(--sc-champ); }
+
+/* Avatar rond, comme dans le menu */
+.profile-avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sc-encre);
+    color: var(--sc-papier);
+    font: 600 13px var(--sc-police-code);
 }
 
-.profile-avatar {
-    background: #eadcff;
-    color: #8055c9;
-    padding: 10px;
-    border-radius: 10px;
-    font-weight: bold;
+/* Téléphone : la recherche prend toute la largeur, le bouton garde sa cloche */
+@media (max-width: 640px) {
+    .navbar-actions { flex-basis: 100%; }
+    .navbar-actions input[type="search"] { max-width: none; }
+    .notification-btn { width: 40px; padding: 0; font-size: 0; background-position: center; }
 }
 </style>

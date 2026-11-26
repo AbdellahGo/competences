@@ -1,24 +1,15 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
+import Icone from './Icone.vue'
 
-const router = useRouter()
+// La déconnexion est maintenant dans MenuPrincipal.vue (disponible sur toutes les pages)
+
 const nbCompetences = ref(0)
 const nbRealisations = ref(0)
 const dernieresCompetences = ref([])
 const chargement = ref(true)
-
-const logout = async () => {
-  const { error } = await supabase.auth.signOut()
-
-  if (error) {
-    alert('Erreur lors de la déconnexion : ' + error.message)
-    return
-  }
-
-  await router.push({ name: 'login' })
-}
 
 onMounted(async () => {
   const { data: compData } = await supabase.from('competence').select('*')
@@ -35,99 +26,88 @@ onMounted(async () => {
 </script>
 
 <template>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
-    <div class="container">
-      <RouterLink class="navbar-brand d-flex align-items-center" to="/collaborateur">
-        <img
-          src="../assets/logo_SC.png"
-          alt="Suivi Compétences"
-          height="64"
-          class="d-inline-block align-text-top"
-        />
-      </RouterLink>
+  <div class="sc-pile sc-pile--large">
 
-      <div class="navbar-nav ms-auto">
-        <RouterLink class="nav-link" to="/collaborateur">
-          Accueil
-        </RouterLink>
+    <!-- Bandeau d'accueil -->
+    <section class="sc-bandeau">
+      <div>
+        <p class="sc-surtitre">Espace collaborateur</p>
+        <h1 class="sc-h1">Bienvenue sur votre espace <span class="sc-marque--plein">Compétences</span></h1>
+        <p class="sc-bandeau__texte">
+          Consultez l'avancement de vos compétences BTS SIO et gérez vos réalisations professionnelles.
+        </p>
+        <div class="sc-ligne">
+          <RouterLink class="sc-btn sc-btn--accent" to="/collaborateur/newrealisations">
+            <Icone nom="plus" />
+            Nouvelle réalisation
+          </RouterLink>
+          <RouterLink class="sc-btn sc-btn--clair" to="/competences">
+            Voir les compétences
+            <Icone nom="fleche" />
+          </RouterLink>
+        </div>
+      </div>
+    </section>
 
-        <RouterLink class="nav-link" to="/competences">
-          Compétences
-        </RouterLink>
+    <!-- Statistiques -->
+    <div class="sc-grille">
+      <article class="sc-stat">
+        <div class="sc-stat__haut">
+          Compétences du référentiel
+          <span class="sc-stat__icone"><Icone nom="cible" /></span>
+        </div>
+        <div class="sc-stat__chiffre">{{ nbCompetences }}</div>
+        <div class="sc-stat__pied">Compétences disponibles</div>
+      </article>
 
-        <RouterLink class="nav-link" to="/collaborateur/realisations">
+      <article class="sc-stat">
+        <div class="sc-stat__haut">
           Réalisations
-        </RouterLink>
-
-        <RouterLink class="nav-link" to="/profil">
-          Mon Profil
-        </RouterLink>
-
-        <bouton @click.prevent="logout">
-          Deconnection
-        </bouton>
-      </div>
-    </div>
-  </nav>
-
-  <div class="container">
-    <div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
-      <h1 class="h3 fw-bold">Bienvenue sur votre espace Compétences</h1>
-      <p class="text-muted mb-0">
-        Consultez l'avancement de vos compétences BTS SIO et gérez vos réalisations professionnelles.
-      </p>
-    </div>
-
-    <div class="row g-3 mb-4">
-      <div class="col-md-4">
-        <div class="card text-center shadow-sm border-0">
-          <div class="card-body">
-            <h5 class="card-title text-muted">Compétences</h5>
-            <p class="display-5 fw-bold text-primary mb-0">{{ nbCompetences }}</p>
-          </div>
+          <span class="sc-stat__icone sc-stat__icone--vert"><Icone nom="dossier" /></span>
         </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card text-center shadow-sm border-0">
-          <div class="card-body">
-            <h5 class="card-title text-muted">Réalisations</h5>
-            <p class="display-5 fw-bold text-success mb-0">{{ nbRealisations }}</p>
-          </div>
-        </div>
-      </div>
+        <div class="sc-stat__chiffre">{{ nbRealisations }}</div>
+        <div class="sc-stat__pied">Réalisations enregistrées</div>
+      </article>
     </div>
 
-    <div class="card shadow-sm border-0">
-      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-        <span>Référentiel des compétences disponibles</span>
-        <RouterLink class="nav-link" to="/collaborateur/newrealisations">
-          + Nouvelles Réalisations
+    <!-- Référentiel -->
+    <section class="sc-pile">
+      <div class="sc-entete-section">
+        <h2 class="sc-h3">Référentiel des compétences disponibles</h2>
+        <RouterLink class="sc-lien" to="/collaborateur/newrealisations">
+          Nouvelle réalisation
+          <Icone nom="fleche" taille="petite" />
         </RouterLink>
       </div>
-      <div class="card-body">
-        <p v-if="chargement" class="text-center text-muted">Chargement des données...</p>
 
-        <table v-else class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+      <p v-if="chargement" class="sc-texte-2">Chargement des données…</p>
+
+      <div v-else-if="dernieresCompetences.length === 0" class="sc-vide">
+        <Icone nom="calques" taille="grande" />
+        <p class="sc-vide__titre">Aucune compétence trouvée</p>
+        <p>Le référentiel est vide ou n'a pas pu être chargé.</p>
+      </div>
+
+      <div v-else class="sc-tableau-cadre">
+        <table class="sc-tableau">
+          <thead>
             <tr>
               <th>Code</th>
-              <th>Libellé</th>
-              <th>Catégorie</th>
+              <th>Compétence</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="comp in dernieresCompetences" :key="comp.id">
-              <td><span class="badge bg-primary">{{ comp.code }}</span></td>
-              <td>{{ comp.libelle }}</td>
-              <td class="text-muted">{{ comp.categorie }}</td>
-            </tr>
-            <tr v-if="dernieresCompetences.length === 0">
-              <td colspan="3" class="text-center text-muted">Aucune compétence trouvée.</td>
+            <tr v-for="comp in dernieresCompetences" :key="comp.id_competence">
+              <td>
+                <!-- La couleur du bloc vient du 1er chiffre du code (1.x → bloc 1) -->
+                <span class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)">{{ comp.code }}</span>
+              </td>
+              <td>{{ comp.nom }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
+
   </div>
 </template>
