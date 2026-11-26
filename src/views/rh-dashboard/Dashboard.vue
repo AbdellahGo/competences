@@ -2,6 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { usersIcon, folderIcon, award, target } from '@/assets/svg'
+import RhNavBar from '@/components/RhNavBar.vue'
+import RhSideBar from '@/components/RhSideBar.vue'
 
 const statsCardsData = ref([
     {
@@ -200,31 +202,12 @@ onMounted(async () => {
 <template>
     <div class="layout">
 
-        <div class="sidebar">
-        </div>
+        <RhSideBar/>
 
         <div class="rh-dashboard">
 
             <!-- Navbar -->
-            <div class="navbar">
-                <div class="breadcrumb">
-                    <span>COMPÉTENCES</span>
-                    <span>/</span>
-                    <strong>Dashboard RH</strong>
-                </div>
-
-                <div class="navbar-actions">
-                    <input type="search" placeholder="Rechercher dans l'application..." />
-
-                    <button class="notification-btn">
-                        Notifications
-                    </button>
-
-                    <div class="profile-avatar">
-                        CM
-                    </div>
-                </div>
-            </div>
+            <RhNavBar/>
 
             <div class="details">
 
