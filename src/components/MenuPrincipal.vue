@@ -20,12 +20,10 @@ const email = ref('')
 // ---------------------------------------------------------------------------
 const LIENS_PAR_ROLE = {
   collaborateur: [
-    { texte: 'Accueil', court: 'Accueil', icone: 'accueil', vers: '/collaborateur' },
     { texte: 'Compétences', court: 'Compétences', icone: 'calques', vers: '/competences' },
-    { texte: 'Nouvelle réalisation', court: 'Ajouter', icone: 'plus', vers: '/collaborateur/newrealisations' },
-    { texte: 'Mon profil', court: 'Profil', icone: 'utilisateur', vers: '/profil' },
+    { texte: 'Suivi des compétences', court: 'Suivi', icone: 'cible', vers: '/collaborateur/SuiviCompetence' },
     { texte: 'Mes réalisations', court: 'Réalisations', icone: 'dossier', vers: '/collaborateur/realisations', prefixe: '/collaborateur/realisation' },
-    { texte: 'Suivi des compétences', court: 'Suivi', icone: 'cible', vers: '/collaborateur/SuiviCompetence' }
+    { texte: 'Mon profil', court: 'Profil', icone: 'utilisateur', vers: '/profil' }
   ],
   rh: [
     { texte: 'Tableau de bord', court: 'Accueil', icone: 'accueil', vers: '/rh' },
