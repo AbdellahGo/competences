@@ -47,8 +47,8 @@ onMounted(async () => {
       </RouterLink>
 
       <div class="navbar-nav ms-auto">
-        <RouterLink class="nav-link" to="/collaborateur">
-          Accueil
+        <RouterLink class="navbar-brand fw-bold" to="collaborateur/SuiviCompetence">
+	        Suivi Compétences
         </RouterLink>
 
         <RouterLink class="nav-link" to="/competences">
