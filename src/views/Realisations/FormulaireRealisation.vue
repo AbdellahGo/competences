@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../../lib/supabase'
 
 // 2. États de la page
 const utilisateur = ref(null)
@@ -33,7 +33,7 @@ onMounted(async () => {
     alert('Votre session a expiré. Veuillez vous reconnecter.')
     return
   }
-  
+
   utilisateur.value = authData.user
 
   // Récupération de TOUTES les catégories
@@ -88,7 +88,7 @@ const competencesFiltrees = computed(() => {
   // B. Filtre par Catégorie (Niveau 2)
   if (categorieSelectionnee.value !== '') {
     resultat = resultat.filter(comp => comp.id_categorie === categorieSelectionnee.value)
-  } 
+  }
   // C. Sinon, Filtre par Bloc (Niveau 1)
   else if (blocSelectionne.value !== '') {
     resultat = resultat.filter(comp => comp.id_bloc_parent === blocSelectionne.value)
@@ -97,8 +97,8 @@ const competencesFiltrees = computed(() => {
   // D. Filtre par texte (Recherche)
   if (recherche.value !== '') {
     const terme = recherche.value.toLowerCase()
-    resultat = resultat.filter(comp => 
-      (comp.code && comp.code.toLowerCase().includes(terme)) || 
+    resultat = resultat.filter(comp =>
+      (comp.code && comp.code.toLowerCase().includes(terme)) ||
       (comp.nom && comp.nom.toLowerCase().includes(terme)) ||
       (comp.nom_sous_categorie && comp.nom_sous_categorie.toLowerCase().includes(terme))
     )
@@ -126,14 +126,14 @@ const enregistrerRealisation = async () => {
   const { data: situationData, error: sitError } = await supabase
     .from('situation')
     .insert([{
-        nom: form.nom,
-        description: form.description,
-        date_debut: form.date_debut,
-        date_fin: form.date_fin || null, 
-        type: form.type,
-        source: form.source,
-        id_utilisateur: utilisateur.value.id 
-    }]).select() 
+      nom: form.nom,
+      description: form.description,
+      date_debut: form.date_debut,
+      date_fin: form.date_fin || null,
+      type: form.type,
+      source: form.source,
+      id_utilisateur: utilisateur.value.id
+    }]).select()
 
   if (sitError) {
     alert('Erreur (Situation) : ' + sitError.message)
@@ -156,7 +156,7 @@ const enregistrerRealisation = async () => {
   }
 
   alert("Réalisation ajoutée avec succès !")
-  
+
   // Reset
   form.type = ''
   form.nom = ''
@@ -165,37 +165,38 @@ const enregistrerRealisation = async () => {
   form.date_fin = ''
   form.source = ''
   form.competencesSelect = []
-  recherche.value = '' 
-  blocSelectionne.value = '' 
+  recherche.value = ''
+  blocSelectionne.value = ''
   categorieSelectionnee.value = ''
 }
 </script>
 
 <template>
   <div>
+    <a href="/collaborateur">Retour</a>
     <h2>Nouvelle Réalisation</h2>
 
     <div v-if="utilisateur">
       <form @submit.prevent="enregistrerRealisation">
-        
+
         <div>
-          <label><strong>1. Type de réalisation * :</strong></label><br/>
+          <label><strong>1. Type de réalisation * :</strong></label><br />
           <input type="radio" value="Professionnelle" v-model="form.type" required /> Professionnelle
           <input type="radio" value="Personnelle" v-model="form.type" required /> Personnelle
         </div>
-        <br/>
+        <br />
 
         <div>
-          <label><strong>2. Nom de la réalisation * :</strong></label><br/>
+          <label><strong>2. Nom de la réalisation * :</strong></label><br />
           <input type="text" v-model="form.nom" required style="width: 300px;" />
         </div>
-        <br/>
+        <br />
 
         <div>
-          <label><strong>3. Description * :</strong></label><br/>
+          <label><strong>3. Description * :</strong></label><br />
           <textarea v-model="form.description" required rows="4" style="width: 300px;"></textarea>
         </div>
-        <br/>
+        <br />
 
         <div>
           <label><strong>4. Date de début * :</strong></label>
@@ -203,31 +204,27 @@ const enregistrerRealisation = async () => {
           <label style="margin-left: 20px;"><strong>Date de fin :</strong></label>
           <input type="date" v-model="form.date_fin" />
         </div>
-        <br/>
+        <br />
 
         <div>
-          <label><strong>5. Source :</strong></label><br/>
+          <label><strong>5. Source :</strong></label><br />
           <input type="text" v-model="form.source" style="width: 300px;" />
         </div>
-        <br/>
+        <br />
 
         <!-- Section 6 : Compétences avec doubles filtres -->
         <div>
-          <label><strong>6. Compétences mobilisées * :</strong></label><br/>
-          
+          <label><strong>6. Compétences mobilisées * :</strong></label><br />
+
           <div style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
-            
+
             <!-- Barre de recherche -->
-            <input 
-              type="text" 
-              v-model="recherche" 
-              placeholder="Rechercher (ex: web...)" 
-              style="width: 300px; padding: 4px;" 
-            />
-            
+            <input type="text" v-model="recherche" placeholder="Rechercher (ex: web...)"
+              style="width: 300px; padding: 4px;" />
+
             <!-- Les deux listes déroulantes -->
             <div style="display: flex; gap: 15px;">
-              
+
               <select v-model="blocSelectionne" style="width: 280px; padding: 4px;">
                 <option value="">-- Tous les Blocs --</option>
                 <option v-for="bloc in listeBlocsPrincipaux" :key="bloc.id_categorie" :value="bloc.id_categorie">
@@ -247,34 +244,36 @@ const enregistrerRealisation = async () => {
 
           <!-- Liste des compétences avec scroll -->
           <div style="border: 1px solid #ccc; padding: 10px; width: 620px; max-height: 350px; overflow-y: auto;">
-            
+
             <div v-if="listeCompetences.length === 0" style="color: gray; font-style: italic;">
               Chargement ou base de données vide...
             </div>
-            
+
             <div v-else-if="competencesFiltrees.length === 0" style="color: gray; font-style: italic;">
               Aucune compétence ne correspond à vos filtres.
             </div>
 
             <div v-for="comp in competencesFiltrees" :key="comp.id_competence" style="margin-bottom: 12px;">
               <label style="cursor: pointer; display: flex; align-items: flex-start;">
-                <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect" style="margin-top: 3px; margin-right: 8px;" />
+                <input type="checkbox" :value="comp.id_competence" v-model="form.competencesSelect"
+                  style="margin-top: 3px; margin-right: 8px;" />
                 <div>
-                  <strong>{{ comp.code }}</strong> - {{ comp.nom }}<br/>
+                  <strong>{{ comp.code }}</strong> - {{ comp.nom }}<br />
                   <span style="color: #666; font-size: 0.85em; font-style: italic;">
                     ↳ {{ comp.code_sous_categorie }} {{ comp.nom_sous_categorie }}
                   </span>
                 </div>
               </label>
             </div>
-            
+
           </div>
         </div>
-        <br/>
+        <br />
         <hr />
-        
+
         <div>
-          <button type="submit" :disabled="listeCompetences.length === 0" style="padding: 10px 20px; font-weight: bold;">
+          <button type="submit" :disabled="listeCompetences.length === 0"
+            style="padding: 10px 20px; font-weight: bold;">
             Enregistrer dans la base de données
           </button>
         </div>

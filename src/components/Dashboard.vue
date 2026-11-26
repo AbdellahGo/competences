@@ -55,7 +55,7 @@ onMounted(async () => {
           Compétences
         </RouterLink>
 
-        <RouterLink class="nav-link" to="/realisations">
+        <RouterLink class="nav-link" to="/collaborateur/realisations">
           Réalisations
         </RouterLink>
 
@@ -72,7 +72,7 @@ onMounted(async () => {
 
   <div class="container">
     <div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
-      <h1 class="h3 fw-bold">Bienvenue sur votre espace Compétences 👋</h1>
+      <h1 class="h3 fw-bold">Bienvenue sur votre espace Compétences</h1>
       <p class="text-muted mb-0">
         Consultez l'avancement de vos compétences BTS SIO et gérez vos réalisations professionnelles.
       </p>
@@ -101,7 +101,7 @@ onMounted(async () => {
     <div class="card shadow-sm border-0">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span>Référentiel des compétences disponibles</span>
-          <RouterLink class="nav-link" to="/collaborateur/newrealisations">
+        <RouterLink class="nav-link" to="/collaborateur/newrealisations">
           + Nouvelles Réalisations
         </RouterLink>
       </div>
