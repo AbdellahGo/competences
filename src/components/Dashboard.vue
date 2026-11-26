@@ -37,8 +37,13 @@ onMounted(async () => {
 <template>
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
-      <RouterLink class="navbar-brand fw-bold" to="collaborateur/SuiviCompetence">
-        Suivi Compétences
+      <RouterLink class="navbar-brand d-flex align-items-center" to="/collaborateur">
+        <img
+          src="../assets/logo_SC.png"
+          alt="Suivi Compétences"
+          height="64"
+          class="d-inline-block align-text-top"
+        />
       </RouterLink>
 
       <div class="navbar-nav ms-auto">
