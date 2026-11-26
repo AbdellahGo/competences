@@ -7,10 +7,10 @@ import Dashboard from "@/components/Dashboard.vue"
 import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
 import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
 
-import Realisations from "@/components/Realisations/Realisations.vue"
-import VoirRealisation from "@/components/Realisations/voirRealisation.vue"
-import ModifierRealisation from "@/components/Realisations/modifierRealisation.vue"
-import FormulaireRealisation from "@/components/Realisations/FormulaireRealisation.vue"
+import Realisations from "@/views/Realisations/Realisations.vue"
+import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
+import ModifierRealisation from "@/views/Realisations/modifierRealisation.vue"
+import FormulaireRealisation from "@/views/Realisations/FormulaireRealisation.vue"
 
 
 // Replace these imports with your real components
