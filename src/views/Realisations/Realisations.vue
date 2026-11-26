@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../../lib/supabase'
+import Icone from '@/components/Icone.vue'
 
 const realisations = ref([])
 const chargement = ref(true)
@@ -146,55 +147,118 @@ onMounted(async () => {
 
 <template>
     <div>
-        <RouterLink to="/collaborateur">Retour</RouterLink>
-        <h1>Réalisations</h1>
-        <RouterLink to="/collaborateur/newrealisations">Nouvelle réalisation</RouterLink>
+        <div class="sc-entete-page">
+            <div>
+                <p class="sc-surtitre">Réalisations</p>
+                <h1 class="sc-h1">Mes réalisations</h1>
+                <p class="sc-texte-2">Retrouvez, consultez et modifiez les réalisations que vous avez enregistrées.</p>
+            </div>
 
-        <p v-if="chargement">Chargement des réalisations...</p>
-        <p v-else-if="erreur">{{ erreur }}</p>
+            <RouterLink class="sc-btn sc-btn--accent" to="/collaborateur/newrealisations">
+                <Icone nom="plus" />
+                Nouvelle réalisation
+            </RouterLink>
+        </div>
 
-        <div v-else>
-            <p v-if="erreurSuppression">{{ erreurSuppression }}</p>
+        <p v-if="chargement" class="sc-texte-2">Chargement des réalisations…</p>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nom</th>
-                        <th>Type</th>
-                        <th>Description</th>
-                        <th>Date de début</th>
-                        <th>Date de fin</th>
-                        <th>Source</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="realisation in realisations" :key="realisation.id_situation">
-                        <td>{{ realisation.nom }}</td>
-                        <td>{{ realisation.type }}</td>
-                        <td>{{ realisation.description }}</td>
-                        <td>{{ realisation.date_debut }}</td>
-                        <td>{{ realisation.date_fin }}</td>
-                        <td>{{ realisation.source }}</td>
-                        <td>
-                            <RouterLink :to="{ name: 'voir-realisation', params: { id: realisation.id_situation } }">
-                                Voir les détails
-                            </RouterLink>
-                            <RouterLink
-                                :to="{ name: 'modifier-realisation', params: { id: realisation.id_situation } }">
-                                Modifier
-                            </RouterLink>
-                            <button type="button" :disabled="suppressionEnCours"
-                                @click="supprimerRealisation(realisation)">
-                                Supprimer
-                            </button>
-                        </td>
-                    </tr>
-                    <tr v-if="realisations.length === 0">
-                        <td colspan="7">Aucune réalisation trouvée.</td>
-                    </tr>
-                </tbody>
-            </table>
+        <div v-else-if="erreur" class="sc-alerte sc-alerte--erreur" role="alert">
+            <Icone nom="erreur" />
+            <div>{{ erreur }}</div>
+        </div>
+
+        <div v-else class="sc-pile">
+            <div v-if="erreurSuppression" class="sc-alerte sc-alerte--erreur" role="alert">
+                <Icone nom="erreur" />
+                <div>{{ erreurSuppression }}</div>
+            </div>
+
+            <!-- Aucune réalisation -->
+            <div v-if="realisations.length === 0" class="sc-vide">
+                <Icone nom="dossier" taille="grande" />
+                <p class="sc-vide__titre">Aucune réalisation trouvée</p>
+                <p>Ajoutez votre première réalisation pour la relier aux compétences du référentiel.</p>
+                <RouterLink class="sc-btn sc-btn--contour sc-btn--petit" to="/collaborateur/newrealisations">
+                    <Icone nom="plus" />
+                    Ajouter une réalisation
+                </RouterLink>
+            </div>
+
+            <!-- Tableau des réalisations -->
+            <div v-else class="sc-tableau-cadre">
+                <table class="sc-tableau">
+                    <thead>
+                        <tr>
+                            <th>Réalisation</th>
+                            <th>Type</th>
+                            <th>Période</th>
+                            <th>Source</th>
+                            <th class="realisations__col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="realisation in realisations" :key="realisation.id_situation">
+                            <td class="realisations__col-nom">
+                                <RouterLink class="realisations__nom" :to="{ name: 'voir-realisation', params: { id: realisation.id_situation } }">
+                                    {{ realisation.nom }}
+                                </RouterLink>
+                                <span class="sc-texte-2 sc-tronque-2">{{ realisation.description }}</span>
+                            </td>
+                            <td>
+                                <span class="sc-tag" :class="realisation.type === 'Professionnelle' ? 'sc-tag--bleu' : 'sc-tag--ambre'">
+                                    {{ realisation.type }}
+                                </span>
+                            </td>
+                            <td class="sc-code realisations__periode">
+                                {{ realisation.date_debut }}<br />
+                                <span class="sc-texte-2">→ {{ realisation.date_fin || 'en cours' }}</span>
+                            </td>
+                            <td class="sc-texte-2">{{ realisation.source || '—' }}</td>
+                            <td>
+                                <div class="realisations__actions">
+                                    <RouterLink
+                                        class="sc-btn sc-btn--discret sc-btn--petit"
+                                        :to="{ name: 'voir-realisation', params: { id: realisation.id_situation } }"
+                                        title="Voir les détails"
+                                        aria-label="Voir les détails"
+                                    >
+                                        <Icone nom="fleche" />
+                                    </RouterLink>
+                                    <RouterLink
+                                        class="sc-btn sc-btn--discret sc-btn--petit"
+                                        :to="{ name: 'modifier-realisation', params: { id: realisation.id_situation } }"
+                                        title="Modifier"
+                                        aria-label="Modifier"
+                                    >
+                                        <Icone nom="crayon" />
+                                    </RouterLink>
+                                    <button
+                                        type="button"
+                                        class="sc-btn sc-btn--danger sc-btn--petit"
+                                        :disabled="suppressionEnCours"
+                                        title="Supprimer"
+                                        aria-label="Supprimer"
+                                        @click="supprimerRealisation(realisation)"
+                                    >
+                                        <Icone nom="corbeille" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </template>
+
+<style scoped>
+/* Mise en page propre à cette page */
+.realisations__col-nom { min-width: 260px; max-width: 420px; }
+.realisations__nom { display: block; margin-bottom: 2px; color: var(--sc-encre); font-weight: 600; text-decoration: none; }
+.realisations__nom:hover { color: var(--sc-bleu); text-decoration: underline; text-underline-offset: 3px; }
+.realisations__periode { white-space: nowrap; }
+.realisations__col-actions { text-align: right; }
+.realisations__actions { display: flex; justify-content: flex-end; gap: 4px; }
+.realisations__actions .sc-btn { width: 32px; padding: 0; }
+</style>

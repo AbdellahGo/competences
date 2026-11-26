@@ -17,6 +17,7 @@ import FormulaireRealisation from "@/views/Realisations/FormulaireRealisation.vu
 // Replace these imports with your real components
 import Competences from "@/components/Competences.vue"
 import Profil from "@/components/Profil.vue"
+import SuiviCompetence from "@/views/SuiviCompetence.vue"
 
 const routes = [
   {
@@ -86,6 +87,16 @@ const routes = [
     path: '/collaborateur/newrealisations',
     name: 'newrealisations',
     component: FormulaireRealisation,
+    meta: {
+      requiresAuth: true,
+      roles: ['collaborateur']
+    }
+  },
+
+  {
+    path: '/collaborateur/SuiviCompetence',
+    name: 'SuiviCompetence',
+    component: SuiviCompetence,
     meta: {
       requiresAuth: true,
       roles: ['collaborateur']

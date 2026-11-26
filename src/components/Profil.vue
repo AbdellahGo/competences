@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getUtilisateurConnecte, updateProfilUtilisateur } from '../services/utilisateurService'
+import Icone from './Icone.vue'
 
 const formulaire = ref({
   nom: '',
@@ -47,50 +48,85 @@ async function sauvegarderModifications() {
   }
 }
 </script>
+
 <template>
-  <div class="profil-card">
-    <h2>Modifier mon profil</h2>
-
-    <p v-if="chargement" class="info">Chargement des données en cours...</p>
-
-    <form v-else @submit.prevent="sauvegarderModifications" class="profil-form">
-      
-      <div class="champ">
-        <label for="nom">Nom</label>
-        <input id="nom" v-model="formulaire.nom" type="text" required />
+  <div>
+    <div class="sc-entete-page">
+      <div>
+        <p class="sc-surtitre">Mon compte</p>
+        <h1 class="sc-h1">Mon profil</h1>
+        <p class="sc-texte-2">Modifiez vos informations personnelles et votre mot de passe.</p>
       </div>
+    </div>
 
-      <div class="champ">
-        <label for="prenom">Prénom</label>
-        <input id="prenom" v-model="formulaire.prenom" type="text" required />
-      </div>
+    <p v-if="chargement" class="sc-texte-2">Chargement des données en cours…</p>
 
-      <div class="champ">
-        <label for="email">Email</label>
-        <input id="email" v-model="formulaire.email" type="email" required />
-      </div>
+    <form v-else class="sc-carte" @submit.prevent="sauvegarderModifications">
 
-      <div class="champ">
-        <label for="role">Rôle</label>
-        <input id="role" v-model="formulaire.role" type="text" disabled />
-      </div>
+      <!-- 01 · Identité -->
+      <section class="sc-form-section">
+        <div>
+          <p class="sc-form-section__num">01</p>
+          <h2 class="sc-h3">Identité</h2>
+          <p class="sc-form-section__aide">Ces informations apparaissent sur vos réalisations.</p>
+        </div>
 
-      <div class="champ">
-        <label for="mdp">Nouveau mot de passe (optionnel)</label>
-        <input 
-          id="mdp" 
-          v-model="formulaire.MDP" 
-          type="password" 
-          placeholder="Laisser vide pour conserver l'actuel" 
-        />
-      </div>
+        <div class="sc-form-section__champs">
+          <div class="sc-grille">
+            <div class="sc-champ">
+              <label class="sc-label" for="prenom">Prénom</label>
+              <input id="prenom" v-model="formulaire.prenom" class="sc-input" type="text" autocomplete="given-name" required />
+            </div>
 
-      <p v-if="messageSucces" class="succes">{{ messageSucces }}</p>
-      <p v-if="messageErreur" class="erreur">{{ messageErreur }}</p>
+            <div class="sc-champ">
+              <label class="sc-label" for="nom">Nom</label>
+              <input id="nom" v-model="formulaire.nom" class="sc-input" type="text" autocomplete="family-name" required />
+            </div>
+          </div>
 
-      <button type="submit" :disabled="enCoursDeSauvegarde">
-        {{ enCoursDeSauvegarde ? 'Enregistrement en cours...' : 'Enregistrer les modifications' }}
-      </button>
+          <div class="sc-champ">
+            <label class="sc-label" for="email">Email</label>
+            <input id="email" v-model="formulaire.email" class="sc-input" type="email" autocomplete="email" required />
+          </div>
+
+          <div class="sc-champ">
+            <label class="sc-label" for="role">Rôle <span class="sc-label__note">non modifiable</span></label>
+            <input id="role" v-model="formulaire.role" class="sc-input" type="text" disabled />
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 · Sécurité -->
+      <section class="sc-form-section">
+        <div>
+          <p class="sc-form-section__num">02</p>
+          <h2 class="sc-h3">Sécurité</h2>
+          <p class="sc-form-section__aide">Laissez vide pour conserver votre mot de passe actuel.</p>
+        </div>
+
+        <div class="sc-form-section__champs">
+          <div class="sc-champ">
+            <label class="sc-label" for="mdp">Nouveau mot de passe <span class="sc-label__note">optionnel</span></label>
+            <input id="mdp" v-model="formulaire.MDP" class="sc-input" type="password" autocomplete="new-password" />
+          </div>
+
+          <div v-if="messageSucces" class="sc-alerte sc-alerte--succes" role="status">
+            <Icone nom="valide" />
+            <div>{{ messageSucces }}</div>
+          </div>
+          <div v-if="messageErreur" class="sc-alerte sc-alerte--erreur" role="alert">
+            <Icone nom="erreur" />
+            <div>{{ messageErreur }}</div>
+          </div>
+
+          <div class="sc-ligne">
+            <button class="sc-btn sc-btn--principal" type="submit" :disabled="enCoursDeSauvegarde">
+              <span v-if="enCoursDeSauvegarde" class="sc-chargement"></span>
+              {{ enCoursDeSauvegarde ? 'Enregistrement en cours…' : 'Enregistrer les modifications' }}
+            </button>
+          </div>
+        </div>
+      </section>
 
     </form>
   </div>
