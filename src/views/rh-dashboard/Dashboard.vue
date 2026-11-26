@@ -242,6 +242,9 @@ onMounted(async () => {
                         <span v-html="usersIcon"></span>
                         Voir les collaborateurs
                     </RouterLink>
+                    <RouterLink to="/rh/newcollaborateur">
+                        Créer un collaborateur
+                    </RouterLink>
                 </div>
 
                 <!-- Cartes statistiques -->

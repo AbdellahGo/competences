@@ -5,6 +5,7 @@ import LoginView from "@/views/auth/LoginView.vue"
 import Dashboard from "@/components/Dashboard.vue"
 import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
 import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
+import NewCollaborateur from "@/views/rh-dashboard/NewCollaborateur.vue"
 import FormulaireRealisation from "@/components/FormulaireRealisation.vue"
 
 
@@ -70,6 +71,15 @@ const routes = [
     path: '/rh/collaborateur',
     name: 'collaborateur-rh-dashboard',
     component: Collaborateurs,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+  {
+    path: '/rh/newcollaborateur',
+    name: 'rh-new-collaborateur',
+    component: NewCollaborateur,
     meta: {
       requiresAuth: true,
       roles: ['rh']
