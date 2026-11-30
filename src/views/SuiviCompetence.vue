@@ -64,6 +64,7 @@ function normaliser(string) {
         .trim();
 }
 
+// Fonction qui permet de reset ce qui est inscrit dans l'input
 function resetCompS() {
     competenceSelectionne.value = ""
 }
@@ -93,7 +94,7 @@ function resetCompS() {
 
 </div>
 
-<div class="tableauSuiviCompetence" v-for="comp in listeCompetencesEf" :key="comp.id_categorie">
+<div class="tableauSuiviCompetence">
     <table>
         <thead>
             <tr>
@@ -103,10 +104,10 @@ function resetCompS() {
             </tr>
         </thead>
         <tbody>
-            <template v-for="comp in getCategoriesDuBloc(bloc.id_categorie)" :key="cat.id_categorie">
+            <template v-for="comp in listeCompetencesEf.id_competence" :key="listeCompetencesEf.id_competence">
 
-                <!-- On vient ajouter les lignes aux tableau -->
-                <tr @click="toggleCategorie(cat.id_categorie)" style="cursor: pointer;">
+                <!-- On vient ajouter les lignes au tableau -->
+                <tr>
                     <td>{{ cat.code }}</td>
                     <td>{{ cat.nom }}</td>
                 </tr>
