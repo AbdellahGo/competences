@@ -9,7 +9,6 @@ import { supabase } from '../lib/supabase'
 const listeCompetences = ref([])
 const listeCompetencesEf = ref([])
 const competenceSelectionne = ref('')
-let resetB = document.getElementById('resetB')
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// fonction à l'initialisation de la page
 
@@ -26,9 +25,10 @@ onMounted(async () => {
     // Récupération des compétences ayant une réalisation attitrée
     const { data : compEData, error: compEError} = await supabase
         .from('competence')
-        .select('code, nom, valider!inner(situation!inner(id_utilisateur))')
-        .eq('valider.situation.id_utilisateur', authData.value.id_utilisateur)
+        .select('id_competence, code, nom, valider!inner(situation!inner(id_utilisateur))')
+        .eq('valider.situation.id_utilisateur', authData.user.id)
     if (!compEError) { listeCompetencesEf.value = compEData.map(c => ({
+        id_competence: c.id_competence,
         code: c.code,
         nom: c.nom,
         NbApparition: c.valider.length
@@ -104,12 +104,13 @@ function resetCompS() {
             </tr>
         </thead>
         <tbody>
-            <template v-for="comp in listeCompetencesEf.id_competence" :key="listeCompetencesEf.id_competence">
+            <template v-for="comp in listeCompetencesEf" :key="comp.id_competence">
 
                 <!-- On vient ajouter les lignes au tableau -->
                 <tr>
-                    <td>{{ cat.code }}</td>
-                    <td>{{ cat.nom }}</td>
+                    <td>{{ comp.code }}</td>
+                    <td>{{ comp.nom }}</td>
+                    <td>{{ comp.NbApparition }}</td>
                 </tr>
 
             </template>
