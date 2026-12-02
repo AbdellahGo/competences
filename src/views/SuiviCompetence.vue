@@ -58,7 +58,7 @@ const competencesFiltrees = computed (() => {
 
 // Permet de changer l'ordre du tableau pour remonter plus facilement les compétences les moins présentes dans les réalisations
 const competencesSort = computed (() => {
-
+        return [...competencesFiltrees.value].sort((a, b) => (a.NbApparition - b.NbApparition) * sensSort.value)
 })
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Fonctions utiles
@@ -117,11 +117,11 @@ function sortComp() {
             <tr>
                 <th>Code</th>
                 <th>Nom</th>
-                <th>Nombre de réalisations <input type="button" name="sort" id="sort" @click="sortComp" :value="sensSort === 1 ? '↑' : '↓' "></input> </th>
+                <th>Nombre de réalisations <input type="button" name="sort" id="sort" @click="sortComp" :value="sensSort.value === 1 ? '↑' : '↓' "></input> </th>
             </tr>
         </thead>
         <tbody>
-            <template v-for="comp in competencesFiltrees" :key="comp.id_competence">
+            <template v-for="comp in competencesSort" :key="comp.id_competence">
 
                 <!-- On vient ajouter les lignes au tableau -->
                 <tr>
@@ -135,7 +135,7 @@ function sortComp() {
     </table>
 
     <!-- Lorsque competencesFiltrees est vide, ce message s'affiche pour prévenir l'utilisateur qu'aucune competences n'est trouvé -->
-    <div v-if="competencesFiltrees.length === 0" class="sc-vide">
+    <div v-if="competencesSort.length === 0" class="sc-vide">
         <Icone nom="calques" taille="grande" />
         <p class="sc-vide__titre">Aucune compétence à afficher</p>
         <p>Le référentiel est vide ou n'a pas pu être chargé.</p>
