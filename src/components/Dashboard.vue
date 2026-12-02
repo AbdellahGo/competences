@@ -1,27 +1,104 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import Icone from './Icone.vue'
-
-// La déconnexion est maintenant dans MenuPrincipal.vue (disponible sur toutes les pages)
+import Chart from 'chart.js/auto'
 
 const nbCompetences = ref(0)
-const nbRealisations = ref(0)
-const dernieresCompetences = ref([])
+const nbRealisationsFaites = ref(0)
+const nbRealisationsTotal = ref(0)
+const competencesValidees = ref([])
 const chargement = ref(true)
+const canvasChart = ref(null)
+let chartInstance = null
 
 onMounted(async () => {
+  // 1. Récupérer le collaborateur connecté (JWT)
+  const { data: authData } = await supabase.auth.getUser()
+  const userId = authData?.user?.id
+
+  // 2. Récupérer le référentiel des compétences
   const { data: compData } = await supabase.from('competence').select('*')
   if (compData) {
     nbCompetences.value = compData.length
-    dernieresCompetences.value = compData
   }
 
-  const { data: realData } = await supabase.from('situation').select('id_situation')
-  if (realData) nbRealisations.value = realData.length
+  // 3. Récupérer toutes les situations pour calculer "faites / total"
+  const { data: realData } = await supabase.from('situation').select('id_situation, id_utilisateur')
+  if (realData) {
+    nbRealisationsTotal.value = realData.length
+    const mesSituations = userId
+      ? realData.filter((s) => s.id_utilisateur === userId)
+      : []
+    nbRealisationsFaites.value = mesSituations.length
+
+    // 4. Récupérer les compétences validées liées aux réalisations du collaborateur
+    const mesIdsSituations = mesSituations.map((s) => s.id_situation)
+    if (mesIdsSituations.length > 0 && compData) {
+      const { data: valData } = await supabase
+        .from('valider')
+        .select('id_situation, id_competence')
+        .in('id_situation', mesIdsSituations)
+
+      if (valData && valData.length > 0) {
+        const compteur = {}
+        valData.forEach((v) => {
+          compteur[v.id_competence] = (compteur[v.id_competence] || 0) + 1
+        })
+
+        competencesValidees.value = Object.entries(compteur)
+          .map(([idComp, total]) => {
+            const comp = compData.find((c) => String(c.id_competence) === String(idComp))
+            return {
+              code: comp ? comp.code : `Comp #${idComp}`,
+              nom: comp ? comp.nom : '',
+              total
+            }
+          })
+          // Tri croissant par nombre de validations pour que la courbe monte dans le bon sens
+          .sort((a, b) => a.total - b.total || a.code.localeCompare(b.code, undefined, { numeric: true }))
+      }
+    }
+  }
 
   chargement.value = false
+
+  // 5. Dessiner la courbe Chart.js (style ligne avec aire sous la courbe dans le bon sens)
+  await nextTick()
+  if (canvasChart.value && competencesValidees.value.length > 0) {
+    if (chartInstance) chartInstance.destroy()
+
+    chartInstance = new Chart(canvasChart.value, {
+      type: 'line',
+      data: {
+        labels: competencesValidees.value.map((c) => c.code),
+        datasets: [
+          {
+            label: 'Compétences validées',
+            data: competencesValidees.value.map((c) => c.total),
+            borderColor: '#ff4d79',
+            backgroundColor: 'rgba(255, 77, 121, 0.25)',
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#ff4d79',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            tension: 0.35,
+            fill: 'start'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    })
+  }
 })
 </script>
 
@@ -62,18 +139,18 @@ onMounted(async () => {
 
       <article class="sc-stat">
         <div class="sc-stat__haut">
-          Réalisations
+          Réalisations faites / total
           <span class="sc-stat__icone sc-stat__icone--vert"><Icone nom="dossier" /></span>
         </div>
-        <div class="sc-stat__chiffre">{{ nbRealisations }}</div>
-        <div class="sc-stat__pied">Réalisations enregistrées</div>
+        <div class="sc-stat__chiffre">{{ nbRealisationsFaites }} / {{ nbRealisationsTotal }}</div>
+        <div class="sc-stat__pied">Réalisations faites sur le total enregistré</div>
       </article>
     </div>
 
-    <!-- Référentiel -->
+    <!-- Graphique courbe Chart.js des compétences validées -->
     <section class="sc-pile">
       <div class="sc-entete-section">
-        <h2 class="sc-h3">Référentiel des compétences disponibles</h2>
+        <h2 class="sc-h3">Compétences validées</h2>
         <RouterLink class="sc-lien" to="/collaborateur/newrealisations">
           Nouvelle réalisation
           <Icone nom="fleche" taille="petite" />
@@ -82,30 +159,14 @@ onMounted(async () => {
 
       <p v-if="chargement" class="sc-texte-2">Chargement des données…</p>
 
-      <div v-else-if="dernieresCompetences.length === 0" class="sc-vide">
+      <div v-else-if="competencesValidees.length === 0" class="sc-vide">
         <Icone nom="calques" taille="grande" />
-        <p class="sc-vide__titre">Aucune compétence trouvée</p>
-        <p>Le référentiel est vide ou n'a pas pu être chargé.</p>
+        <p class="sc-vide__titre">Aucune compétence validée pour le moment</p>
+        <p>Ajoutez une réalisation pour voir vos compétences validées s'afficher ici.</p>
       </div>
 
       <div v-else class="sc-tableau-cadre">
-        <table class="sc-tableau">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Compétence</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="comp in dernieresCompetences" :key="comp.id_competence">
-              <td>
-                <!-- La couleur du bloc vient du 1er chiffre du code (1.x → bloc 1) -->
-                <span class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)">{{ comp.code }}</span>
-              </td>
-              <td>{{ comp.nom }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <canvas ref="canvasChart"></canvas>
       </div>
     </section>
 
