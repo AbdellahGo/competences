@@ -101,7 +101,7 @@ onMounted(async () => {
   // 5. Dessiner les deux graphiques Chart.js
   await nextTick()
 
-  // Graphique 1 : Doughnut (anneau) des compétences validées
+  // Graphique 1 : Doughnut (anneau) à droite et légende (codes) à gauche
   if (canvasPie.value && competencesCamembert.value.length > 0) {
     if (pieInstance) pieInstance.destroy()
 
@@ -130,7 +130,8 @@ onMounted(async () => {
         maintainAspectRatio: false,
         plugins: {
           legend: {
-            position: 'top'
+            position: 'left',
+            align: 'center'
           }
         }
       }
