@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 const listeCompetences = ref([])
 const listeCompetencesEf = ref([])
 const competenceSelectionne = ref('')
+const sensSort = ref (1)
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// fonction à l'initialisation de la page
 
@@ -48,6 +49,18 @@ const suggestionsCompetences = computed (() => {
     )
 })
 
+// Filtrage du tableau en fonction de ce qui est entré dans l'input
+const competencesFiltrees = computed (() => {
+    if (!competenceSelectionne.value) return listeCompetencesEf.value
+    const recherche = normaliser(competenceSelectionne.value)
+    return listeCompetencesEf.value.filter(c => normaliser(c.nom).includes(recherche))
+})
+
+// Permet de changer l'ordre du tableau pour remonter plus facilement les compétences les moins présentes dans les réalisations
+const competencesSort = computed (() => {
+
+})
+
 //////////////////////////////////////////////////////////////////////////////////////////////////// Fonctions utiles
 
 // Fonction pour introduire le filtrage par compétence avec insertion automatique de la catégorie et du bloc
@@ -67,6 +80,10 @@ function normaliser(string) {
 // Fonction qui permet de reset ce qui est inscrit dans l'input
 function resetCompS() {
     competenceSelectionne.value = ""
+}
+
+function sortComp() {
+    sensSort.value = sensSort.value * -1
 }
 
 </script>
@@ -100,11 +117,11 @@ function resetCompS() {
             <tr>
                 <th>Code</th>
                 <th>Nom</th>
-                <th>Nombre de réalisations</th>
+                <th>Nombre de réalisations <input type="button" name="sort" id="sort" @click="sortComp" :value="sensSort === 1 ? '↑' : '↓' "></input> </th>
             </tr>
         </thead>
         <tbody>
-            <template v-for="comp in listeCompetencesEf" :key="comp.id_competence">
+            <template v-for="comp in competencesFiltrees" :key="comp.id_competence">
 
                 <!-- On vient ajouter les lignes au tableau -->
                 <tr>
@@ -116,6 +133,14 @@ function resetCompS() {
             </template>
         </tbody>
     </table>
+
+    <!-- Lorsque competencesFiltrees est vide, ce message s'affiche pour prévenir l'utilisateur qu'aucune competences n'est trouvé -->
+    <div v-if="competencesFiltrees.length === 0" class="sc-vide">
+        <Icone nom="calques" taille="grande" />
+        <p class="sc-vide__titre">Aucune compétence à afficher</p>
+        <p>Le référentiel est vide ou n'a pas pu être chargé.</p>
+    </div>
+    
 </div>
 
 </template>
