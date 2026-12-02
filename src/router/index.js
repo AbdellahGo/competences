@@ -7,6 +7,7 @@ import Dashboard from "@/components/Dashboard.vue"
 import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
 import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
 import NewCollaborateur from "@/views/rh-dashboard/NewCollaborateur.vue"
+import Portfolio from "@/views/rh-dashboard/Portfolio.vue"
 
 import Realisations from "@/views/Realisations/Realisations.vue"
 import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
@@ -117,6 +118,15 @@ const routes = [
     path: '/rh/collaborateur',
     name: 'rh-collaborateurs',
     component: Collaborateurs,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+  {
+    path: '/rh/collaborateur/:id',
+    name: 'rh-portfolio',
+    component: Portfolio,
     meta: {
       requiresAuth: true,
       roles: ['rh']
