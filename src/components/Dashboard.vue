@@ -7,10 +7,14 @@ import Chart from 'chart.js/auto'
 
 const nbCompetences = ref(0)
 const nbCompetencesValidees = ref(0)
+const competencesCamembert = ref([])
 const evolutionTemporelle = ref([])
 const chargement = ref(true)
-const canvasChart = ref(null)
-let chartInstance = null
+
+const canvasPie = ref(null)
+const canvasLine = ref(null)
+let pieInstance = null
+let lineInstance = null
 
 onMounted(async () => {
   // 1. Récupérer le collaborateur connecté (JWT)
@@ -32,15 +36,33 @@ onMounted(async () => {
       .order('date_debut', { ascending: true })
 
     if (mesSituations) {
-      // 4. Récupérer les compétences distinctes validées liées à ces réalisations
+      // 4. Récupérer les compétences validées liées à ces réalisations
       const mesIdsSituations = mesSituations.map((s) => s.id_situation)
-      if (mesIdsSituations.length > 0) {
+      if (mesIdsSituations.length > 0 && compData) {
         const { data: valData } = await supabase
           .from('valider')
           .select('id_situation, id_competence')
           .in('id_situation', mesIdsSituations)
 
         if (valData && valData.length > 0) {
+          // A. Données pour le camembert (nombre de validations par compétence)
+          const compteurParComp = {}
+          valData.forEach((v) => {
+            compteurParComp[v.id_competence] = (compteurParComp[v.id_competence] || 0) + 1
+          })
+
+          competencesCamembert.value = Object.entries(compteurParComp)
+            .map(([idComp, total]) => {
+              const comp = compData.find((c) => String(c.id_competence) === String(idComp))
+              return {
+                label: comp ? `${comp.code} - ${comp.nom}` : `Compétence #${idComp}`,
+                code: comp ? comp.code : '',
+                total
+              }
+            })
+            .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+
+          // B. Données pour la courbe temporelle cumulative
           const compParSituation = {}
           valData.forEach((v) => {
             if (!compParSituation[v.id_situation]) {
@@ -63,7 +85,6 @@ onMounted(async () => {
             pointsParDate[dateCle] = competencesDejaValidees.size
           })
 
-          // Nombre total de compétences distinctes validées
           nbCompetencesValidees.value = competencesDejaValidees.size
 
           evolutionTemporelle.value = Object.entries(pointsParDate).map(([date, totalCumule]) => ({
@@ -77,12 +98,50 @@ onMounted(async () => {
 
   chargement.value = false
 
-  // 5. Dessiner la courbe temporelle cumulative avec Chart.js
+  // 5. Dessiner les deux graphiques Chart.js
   await nextTick()
-  if (canvasChart.value && evolutionTemporelle.value.length > 0) {
-    if (chartInstance) chartInstance.destroy()
 
-    chartInstance = new Chart(canvasChart.value, {
+  // Graphique 1 : Doughnut (anneau) des compétences validées
+  if (canvasPie.value && competencesCamembert.value.length > 0) {
+    if (pieInstance) pieInstance.destroy()
+
+    pieInstance = new Chart(canvasPie.value, {
+      type: 'doughnut',
+      data: {
+        labels: competencesCamembert.value.map((c) => c.label),
+        datasets: [
+          {
+            label: 'Validations',
+            data: competencesCamembert.value.map((c) => c.total),
+            backgroundColor: [
+              '#ff6384',
+              '#ff9f40',
+              '#ffcd56',
+              '#4bc0c0',
+              '#36a2eb',
+              '#9966ff',
+              '#c9cbcf'
+            ]
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top'
+          }
+        }
+      }
+    })
+  }
+
+  // Graphique 2 : Courbe temporelle cumulative
+  if (canvasLine.value && evolutionTemporelle.value.length > 0) {
+    if (lineInstance) lineInstance.destroy()
+
+    lineInstance = new Chart(canvasLine.value, {
       type: 'line',
       data: {
         labels: evolutionTemporelle.value.map((p) => p.date),
@@ -160,7 +219,7 @@ onMounted(async () => {
       </article>
     </div>
 
-    <!-- Graphique temporel cumulatif des compétences validées -->
+    <!-- Graphique 1 : Camembert des compétences validées -->
     <section class="sc-pile">
       <div class="sc-entete-section">
         <h2 class="sc-h3">Compétences validées</h2>
@@ -172,14 +231,33 @@ onMounted(async () => {
 
       <p v-if="chargement" class="sc-texte-2">Chargement des données…</p>
 
-      <div v-else-if="evolutionTemporelle.length === 0" class="sc-vide">
+      <div v-else-if="competencesCamembert.length === 0" class="sc-vide">
         <Icone nom="calques" taille="grande" />
         <p class="sc-vide__titre">Aucune compétence validée pour le moment</p>
-        <p>Ajoutez une réalisation pour suivre l'évolution de vos compétences validées.</p>
+        <p>Ajoutez une réalisation pour voir la répartition de vos compétences validées.</p>
+      </div>
+
+      <div v-else class="sc-tableau-cadre" style="height: 340px;">
+        <canvas ref="canvasPie"></canvas>
+      </div>
+    </section>
+
+    <!-- Graphique 2 : Évolution temporelle des compétences validées -->
+    <section class="sc-pile">
+      <div class="sc-entete-section">
+        <h2 class="sc-h3">Évolution temporelle des compétences validées</h2>
+      </div>
+
+      <p v-if="chargement" class="sc-texte-2">Chargement des données…</p>
+
+      <div v-else-if="evolutionTemporelle.length === 0" class="sc-vide">
+        <Icone nom="calques" taille="grande" />
+        <p class="sc-vide__titre">Aucune donnée temporelle disponible</p>
+        <p>Ajoutez une réalisation avec une date pour suivre votre progression.</p>
       </div>
 
       <div v-else class="sc-tableau-cadre">
-        <canvas ref="canvasChart"></canvas>
+        <canvas ref="canvasLine"></canvas>
       </div>
     </section>
 
