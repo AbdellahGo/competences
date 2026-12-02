@@ -6,7 +6,7 @@ import Icone from './Icone.vue'
 import Chart from 'chart.js/auto'
 
 const nbCompetences = ref(0)
-const nbRealisationsFaites = ref(0)
+const nbCompetencesValidees = ref(0)
 const evolutionTemporelle = ref([])
 const chargement = ref(true)
 const canvasChart = ref(null)
@@ -32,9 +32,7 @@ onMounted(async () => {
       .order('date_debut', { ascending: true })
 
     if (mesSituations) {
-      nbRealisationsFaites.value = mesSituations.length
-
-      // 4. Récupérer les compétences validées liées à ces réalisations
+      // 4. Récupérer les compétences distinctes validées liées à ces réalisations
       const mesIdsSituations = mesSituations.map((s) => s.id_situation)
       if (mesIdsSituations.length > 0) {
         const { data: valData } = await supabase
@@ -43,7 +41,6 @@ onMounted(async () => {
           .in('id_situation', mesIdsSituations)
 
         if (valData && valData.length > 0) {
-          // Associer chaque situation à ses compétences
           const compParSituation = {}
           valData.forEach((v) => {
             if (!compParSituation[v.id_situation]) {
@@ -52,7 +49,6 @@ onMounted(async () => {
             compParSituation[v.id_situation].push(v.id_competence)
           })
 
-          // Trier les situations par date croissante et cumuler les compétences distinctes validées
           const competencesDejaValidees = new Set()
           const pointsParDate = {}
 
@@ -64,9 +60,11 @@ onMounted(async () => {
               competencesDejaValidees.add(String(idComp))
             })
 
-            // À chaque date, on enregistre le total cumulé de compétences distinctes validées
             pointsParDate[dateCle] = competencesDejaValidees.size
           })
+
+          // Nombre total de compétences distinctes validées
+          nbCompetencesValidees.value = competencesDejaValidees.size
 
           evolutionTemporelle.value = Object.entries(pointsParDate).map(([date, totalCumule]) => ({
             date,
@@ -154,11 +152,11 @@ onMounted(async () => {
 
       <article class="sc-stat">
         <div class="sc-stat__haut">
-          Réalisations effectuées
+          Compétences validées
           <span class="sc-stat__icone sc-stat__icone--vert"><Icone nom="dossier" /></span>
         </div>
-        <div class="sc-stat__chiffre">{{ nbRealisationsFaites }} / {{ nbCompetences }}</div>
-        <div class="sc-stat__pied">Réalisations effectuées sur le référentiel</div>
+        <div class="sc-stat__chiffre">{{ nbCompetencesValidees }} / {{ nbCompetences }}</div>
+        <div class="sc-stat__pied">Compétences validées sur le référentiel</div>
       </article>
     </div>
 
