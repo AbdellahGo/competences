@@ -33,6 +33,7 @@ const LIENS_PAR_ROLE = {
       sousMenu: [
         { texte: 'Collaborateurs', icone: 'utilisateurs', vers: '/rh/collaborateur' },
         { texte: 'Synthèse globale', icone: 'grille', vers: '/rh/synthese' },
+        { texte: 'Bilan des compétences', icone: 'calques', vers: '/rh/bilan' },
         { texte: 'Recherche et filtres', icone: 'recherche', vers: '/rh/recherche-filtres' },
         { texte: 'Compétences attendues', icone: 'cible', vers: '/rh/competences-attendues' }
       ]
