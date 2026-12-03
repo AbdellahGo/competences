@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { supabase } from '../../lib/supabase'
 import Icone from '@/components/Icone.vue'
+import { realisationSchema } from '@/schemas/RealisationSchemas'
 
 const route = useRoute()
 const router = useRouter()
@@ -225,23 +226,33 @@ onMounted(async () => {
 const enregistrerModifications = async () => {
     erreurEnregistrement.value = ''
 
-    if (form.competencesSelect.length === 0) {
-        erreurEnregistrement.value = 'Sélectionnez au moins une compétence.'
+    const validation = realisationSchema.safeParse({
+        type: form.type,
+        nom: form.nom,
+        description: form.description,
+        date_debut: form.date_debut,
+        date_fin: form.date_fin,
+        source: form.source,
+        competencesSelect: form.competencesSelect
+    })
+
+    if (!validation.success) {
+        erreurEnregistrement.value = validation.error.issues[0].message
         return
     }
 
     enregistrement.value = true
 
-    // Met à jour la ligne existante ; aucun nouvel enregistrement n'est créé ici.
+    // Met à jour la ligne existante avec les données validées et nettoyées par Zod
     const { data: situationMiseAJour, error: situationError } = await supabase
         .from('situation')
         .update({
-            type: form.type,
-            nom: form.nom,
-            description: form.description,
-            date_debut: form.date_debut,
-            date_fin: form.date_fin || null,
-            source: form.source || null
+            type: validation.data.type,
+            nom: validation.data.nom,
+            description: validation.data.description,
+            date_debut: validation.data.date_debut,
+            date_fin: validation.data.date_fin || null,
+            source: validation.data.source || null
         })
         .eq('id_situation', route.params.id)
         .eq('id_utilisateur', utilisateur.value.id)
@@ -261,7 +272,7 @@ const enregistrerModifications = async () => {
     }
 
     // Compare les sélections pour ne créer que les nouveaux liens et supprimer les liens retirés.
-    const competencesAAjouter = form.competencesSelect.filter(
+    const competencesAAjouter = validation.data.competencesSelect.filter(
         (idCompetence) => !competencesInitiales.value.includes(idCompetence)
     )
 
@@ -290,7 +301,7 @@ const enregistrerModifications = async () => {
     }
 
     const competencesARetirer = competencesInitiales.value.filter(
-        (idCompetence) => !form.competencesSelect.includes(idCompetence)
+        (idCompetence) => !validation.data.competencesSelect.includes(idCompetence)
     )
 
     if (competencesARetirer.length > 0) {
@@ -333,7 +344,7 @@ const enregistrerModifications = async () => {
             <div>{{ erreurChargement }}</div>
         </div>
 
-        <form v-else-if="realisation" class="sc-pile" @submit.prevent="enregistrerModifications">
+        <form v-else-if="realisation" class="sc-pile" novalidate @submit.prevent="enregistrerModifications">
 
             <div v-if="erreurEnregistrement" class="sc-alerte sc-alerte--erreur" role="alert">
                 <Icone nom="erreur" />

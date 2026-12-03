@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { getUtilisateurConnecte, updateProfilUtilisateur } from '../services/utilisateurService'
 import Icone from './Icone.vue'
+import { profilSchema } from '../schemas/ProfilSchemas'
 
 const formulaire = ref({
   nom: '',
@@ -32,12 +33,31 @@ onMounted(async () => {
 })
 
 async function sauvegarderModifications() {
-  enCoursDeSauvegarde.value = true
   messageSucces.value = ''
   messageErreur.value = ''
 
+  const validation = profilSchema.safeParse({
+    prenom: formulaire.value.prenom,
+    nom: formulaire.value.nom,
+    email: formulaire.value.email.trim(),
+    MDP: formulaire.value.MDP
+  })
+
+  if (!validation.success) {
+    messageErreur.value = validation.error.issues[0].message
+    return
+  }
+
+  enCoursDeSauvegarde.value = true
+
   try {
-    await updateProfilUtilisateur(formulaire.value)
+    await updateProfilUtilisateur({
+      ...formulaire.value,
+      prenom: validation.data.prenom,
+      nom: validation.data.nom,
+      email: validation.data.email,
+      MDP: validation.data.MDP
+    })
     formulaire.value.MDP = ''
     messageSucces.value = "Votre profil a été mis à jour avec succès !"
   } catch (erreur) {
@@ -61,7 +81,7 @@ async function sauvegarderModifications() {
 
     <p v-if="chargement" class="sc-texte-2">Chargement des données en cours…</p>
 
-    <form v-else class="sc-carte" @submit.prevent="sauvegarderModifications">
+    <form v-else class="sc-carte" novalidate @submit.prevent="sauvegarderModifications">
 
       <!-- 01 · Identité -->
       <section class="sc-form-section">
