@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { newCollaborateurSchema } from '@/schemas/CollaborateurSchemas'
 
 const supabaseCreation = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -23,21 +24,42 @@ const motDePasse = ref('')
 const enCours = ref(false)
 const messageSucces = ref('')
 const messageErreur = ref('')
+const erreursChamps = ref({})
 
 async function creerCollaborateur() {
-  enCours.value = true
   messageSucces.value = ''
   messageErreur.value = ''
+  erreursChamps.value = {}
+
+  // Validation avec Zod avant tout appel réseau
+  const validation = newCollaborateurSchema.safeParse({
+    prenom: prenom.value,
+    nom: nom.value,
+    email: email.value.trim(),
+    motDePasse: motDePasse.value
+  })
+
+  if (!validation.success) {
+    validation.error.issues.forEach((issue) => {
+      const champ = issue.path[0]
+      if (champ && !erreursChamps.value[champ]) {
+        erreursChamps.value[champ] = issue.message
+      }
+    })
+    return
+  }
+
+  enCours.value = true
 
   try {
     // 1. Création du compte via GoTrue (sans déconnecter le RH)
     const { data, error } = await supabaseCreation.auth.signUp({
-      email: email.value.trim(),
-      password: motDePasse.value,
+      email: validation.data.email,
+      password: validation.data.motDePasse,
       options: {
         data: {
-          nom: nom.value.trim(),
-          prenom: prenom.value.trim()
+          nom: validation.data.nom,
+          prenom: validation.data.prenom
         }
       }
     })
@@ -85,20 +107,23 @@ async function creerCollaborateur() {
       collaborateur.
     </p>
 
-    <form @submit.prevent="creerCollaborateur">
+    <form novalidate @submit.prevent="creerCollaborateur">
       <div>
         <label for="prenom">Prénom</label>
-        <input id="prenom" v-model="prenom" type="text" autocomplete="given-name" required />
+        <input id="prenom" v-model="prenom" type="text" autocomplete="given-name" />
+        <p v-if="erreursChamps.prenom" role="alert">{{ erreursChamps.prenom }}</p>
       </div>
 
       <div>
         <label for="nom">Nom</label>
-        <input id="nom" v-model="nom" type="text" autocomplete="family-name" required />
+        <input id="nom" v-model="nom" type="text" autocomplete="family-name" />
+        <p v-if="erreursChamps.nom" role="alert">{{ erreursChamps.nom }}</p>
       </div>
 
       <div>
         <label for="email">Adresse e-mail</label>
-        <input id="email" v-model="email" type="email" autocomplete="email" required />
+        <input id="email" v-model="email" type="email" autocomplete="email" />
+        <p v-if="erreursChamps.email" role="alert">{{ erreursChamps.email }}</p>
       </div>
 
       <div>
@@ -108,9 +133,8 @@ async function creerCollaborateur() {
           v-model="motDePasse"
           type="password"
           autocomplete="new-password"
-          minlength="8"
-          required
         />
+        <p v-if="erreursChamps.motDePasse" role="alert">{{ erreursChamps.motDePasse }}</p>
       </div>
 
       <p v-if="messageErreur" role="alert">{{ messageErreur }}</p>

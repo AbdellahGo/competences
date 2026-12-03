@@ -140,3 +140,536 @@ sh run.sh secrets
 ### Maquette :
 - **Lien admin :** https://www.gloomaps.com/mLuRz3OgfJ
 - **Lien lecteur :** https://www.gloomaps.com/view/OjfYZEA3kADg9FHH
+
+
+---------------------------------------------------------------------------------------------------------------------
+
+
+## Explications de l'application
+
+### Sommaire
+
+1. [Technologies utilisées](#technologies-utilisées)
+2. [Schéma de l'architecture](#schéma-de-larchitecture)
+3. [Organisation des fichiers](#organisation-des-fichiers)
+4. [Construction de l'affichage : de index.html à la page](#construction-de-laffichage--de-indexhtml-à-la-page)
+5. [Le routage](#le-routage)
+6. [Fonctionnement d'un fichier .vue et récupération des données](#fonctionnement-dun-fichier-vue-et-récupération-des-données)
+7. [Base de données : tables et fonctions RPC](#base-de-données--tables-et-fonctions-rpc)
+8. [Points d'attention](#points-dattention)
+
+> Les schémas de ce document sont écrits en **Mermaid** : Gitea et VS Code (avec l'extension *Markdown Preview Mermaid Support*) les affichent directement sous forme de diagrammes.
+
+---
+
+### Technologies utilisées
+
+| Technologie | Rôle dans le projet |
+|---|---|
+| **Vue.js 3** | Framework front-end. Chaque écran est un composant `.vue` écrit avec `<script setup>` (Composition API). |
+| **Vue Router** | Gère la navigation entre les pages sans recharger le site (SPA : *Single Page Application*). |
+| **Node.js / npm** | Environnement de développement : installation des dépendances (`npm install`), serveur de développement et compilation du site (via Vite). |
+| **Supabase** (auto-hébergé, Docker) | Back-end complet : authentification (GoTrue), API REST générée automatiquement sur la base (PostgREST), base PostgreSQL. |
+| **supabase-js** | Bibliothèque JavaScript utilisée par le front pour parler à Supabase. |
+| **Zod** | Validation des formulaires avant tout envoi à la base (`src/schemas/`). |
+| **Chart.js** | Graphiques du tableau de bord collaborateur. |
+| **jsPDF** | Génération du portfolio PDF côté navigateur. |
+| **Charte « Socle »** | Feuille de style maison (`src/assets/socle.css`) : toutes les classes `sc-...` et les variables `--sc-...`. |
+
+---
+
+### Schéma de l'architecture
+
+L'application est une **SPA** : le serveur web ne fait que livrer les fichiers compilés (HTML, JS, CSS). Toute la logique d'affichage tourne **dans le navigateur**, qui interroge ensuite **directement Supabase** pour l'authentification et les données.
+
+```mermaid
+flowchart LR
+    DEV["Développeur<br/>VS Code + Node.js"] -- "git push" --> GITEA["Gitea<br/>dépôt competences"]
+    GITEA -- "pull automatique<br/>branche main" --> WEB["Serveur web<br/>fichiers compilés du site"]
+
+    subgraph NAV["Navigateur de l'utilisateur"]
+        APP["Application Vue.js<br/>Vue Router + supabase-js"]
+        COOKIE[("Cookie de session<br/>jeton JWT")]
+        APP <--> COOKIE
+    end
+
+    WEB -- "index.html + JS + CSS" --> APP
+
+    subgraph SUPA["Supabase auto-hébergé (Docker)"]
+        KONG["Kong<br/>passerelle API :8000"]
+        AUTH["GoTrue<br/>authentification"]
+        REST["PostgREST<br/>API REST + RPC"]
+        DB[("PostgreSQL<br/>tables + fonctions + RLS")]
+        KONG --> AUTH
+        KONG --> REST
+        AUTH --> DB
+        REST --> DB
+    end
+
+    APP -- "connexion / session<br/>/auth/v1" --> KONG
+    APP -- "requêtes de données<br/>/rest/v1" --> KONG
+```
+
+**Lecture du schéma :**
+
+1. Le code est poussé sur **Gitea** ; le serveur web récupère automatiquement la branche `main`.
+2. L'utilisateur ouvre le site : le serveur lui envoie `index.html` et les scripts.
+3. L'application Vue s'exécute dans le navigateur. À la connexion, elle demande un **jeton JWT** à GoTrue et le garde dans un **cookie** (`src/lib/cookieStorage.js`).
+4. Chaque page interroge ensuite **PostgREST** avec ce jeton. PostgreSQL applique ses règles de sécurité (**RLS**, *Row Level Security*) selon l'utilisateur et son rôle.
+
+> Les URL et la clé publique de Supabase sont lues dans le fichier `.env` du projet : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`.
+
+---
+
+### Organisation des fichiers
+
+```
+competences/
+├── index.html                  ← premier fichier chargé par le navigateur
+└── src/
+    ├── main.js                 ← point d'entrée JavaScript
+    ├── App.vue                 ← composant racine (squelette de toutes les pages)
+    ├── router/
+    │   └── index.js            ← liste des routes + garde de navigation
+    ├── lib/
+    │   ├── supabase.js         ← client Supabase partagé par tout le site
+    │   └── cookieStorage.js    ← stockage de la session dans un cookie
+    ├── assets/
+    │   ├── socle.css           ← charte graphique Socle
+    │   ├── svg.js              ← icônes SVG en texte (pages RH)
+    │   └── logo_SC.png
+    ├── components/             ← composants réutilisables ou pages "simples"
+    │   ├── IconesSprite.vue    ← toutes les icônes SVG (chargé une seule fois)
+    │   ├── Icone.vue           ← affiche une icône du sprite
+    │   ├── MenuPrincipal.vue   ← barre de navigation du haut
+    │   ├── RhNavBar.vue        ← bandeau fil d'Ariane des pages RH
+    │   ├── Dashboard.vue       ← accueil collaborateur
+    │   ├── Competences.vue     ← référentiel des compétences
+    │   └── Profil.vue          ← modification du profil
+    ├── views/                  ← pages complètes, rangées par espace
+    │   ├── auth/LoginView.vue
+    │   ├── SuiviCompetence.vue
+    │   ├── Realisations/
+    │   │   ├── Realisations.vue          ← liste + suppression + export PDF
+    │   │   ├── FormulaireRealisation.vue ← création
+    │   │   ├── voirRealisation.vue       ← détail
+    │   │   └── modifierRealisation.vue   ← modification
+    │   └── rh-dashboard/
+    │       ├── Dashboard.vue        ← tableau de bord RH
+    │       ├── Collaborateurs.vue   ← liste des collaborateurs
+    │       ├── Portfolio.vue        ← portfolio d'un collaborateur
+    │       └── NewCollaborateur.vue ← création d'un compte
+    ├── schemas/                ← schémas de validation Zod
+    │   ├── AuthSchemas.js · RealisationSchemas.js
+    │   └── CollaborateurSchemas.js · ProfilSchemas.js
+    └── services/
+        └── utilisateurService.js ← lecture / mise à jour du profil
+```
+
+**Convention :** `components/` regroupe les briques réutilisables (`Icone`, `MenuPrincipal`, `RhNavBar`) et quelques pages historiques ; `views/` contient les pages complètes affichées par le routeur.
+
+> Dans les `import`, `@/` est un raccourci vers le dossier `src/` (configuré dans `vite.config.js`). `@/lib/supabase` et `../lib/supabase` désignent donc le même fichier.
+
+---
+
+### Construction de l'affichage : de index.html à la page
+
+#### Étapes de chargement
+
+1. **`index.html`**: le navigateur reçoit une page presque vide. Elle charge les polices Google (Bricolage Grotesque, IBM Plex) et contient seulement `<div id="app"></div>` et le script `/src/main.js`.
+2. **`src/main.js`**: crée l'application Vue à partir de `App.vue`, importe la charte `socle.css`, branche le routeur (`app.use(router)`), puis **monte** l'application dans `#app`.
+3. **`src/App.vue`**: c'est le squelette commun à toutes les pages :
+   - `<IconesSprite />` injecte une seule fois toutes les icônes SVG (invisibles) ;
+   - si la page n'est **pas** la page de connexion : `<MenuPrincipal />` en haut, puis `<RouterView />` dans un `<main>` ;
+   - sur la page de connexion : uniquement `<RouterView />`.
+4. **`<RouterView />`**: emplacement vide que Vue Router remplit avec le composant correspondant à l'URL (voir [Le routage](#le-routage)).
+5. **La page** (ex. `Realisations.vue`) affiche son contenu et inclut à son tour de petits composants (`<Icone>`, `<RhNavBar>`…).
+
+#### Schéma d'inclusion des fichiers
+
+```mermaid
+flowchart TD
+    HTML["index.html<br/>div id=app"] -->|"script type=module"| MAIN["src/main.js"]
+    MAIN -->|"import"| CSS["assets/socle.css"]
+    MAIN -->|"app.use"| ROUTER["router/index.js"]
+    MAIN -->|"createApp + mount #app"| APP["App.vue"]
+
+    APP --> SPRITE["IconesSprite.vue<br/>symboles SVG"]
+    APP -->|"sauf page login"| MENU["MenuPrincipal.vue"]
+    APP --> RV{{"RouterView"}}
+
+    MENU --> ICO1["Icone.vue"]
+    MENU --> LOGO["assets/logo_SC.png"]
+
+    ROUTER -.->|"choisit le composant<br/>selon l'URL"| RV
+
+    RV --> LOGIN["auth/LoginView.vue"]
+    RV --> COLLAB["Pages collaborateur<br/>Dashboard · Competences · SuiviCompetence<br/>Realisations · Formulaire · voir · modifier · Profil"]
+    RV --> RH["Pages RH<br/>rh-dashboard/Dashboard · Collaborateurs<br/>Portfolio · NewCollaborateur"]
+
+    COLLAB --> ICO2["Icone.vue"]
+    LOGIN --> ICO2
+    RH --> NAVRH["RhNavBar.vue"]
+    RH --> ICO2
+    RH --> SVG["assets/svg.js"]
+
+    ICO1 -.->|"use href=#i-nom"| SPRITE
+    ICO2 -.->|"use href=#i-nom"| SPRITE
+```
+
+**Le système d'icônes :** `IconesSprite.vue` déclare chaque icône sous forme de `<symbol id="i-nom">`. Le composant `Icone.vue` ne dessine rien lui-même : il affiche `<use href="#i-nom">`, c'est-à-dire une **référence** vers le symbole déjà présent dans la page. C'est pourquoi le sprite doit être inclus une seule fois, dans `App.vue`. Pour ajouter une icône, on ajoute un `<symbol>` dans `IconesSprite.vue` puis on l'utilise avec `<Icone nom="..." />`.
+
+#### Exemple concret : affichage de `/collaborateur/realisations`
+
+```
+index.html
+└── main.js  (+ socle.css, + router)
+    └── App.vue
+        ├── IconesSprite.vue
+        ├── MenuPrincipal.vue
+        │   └── Icone.vue (×n)
+        └── <main> RouterView
+            └── views/Realisations/Realisations.vue
+                ├── Icone.vue (plus, fleche, crayon, corbeille…)
+                └── RouterLink → voirRealisation / modifierRealisation / FormulaireRealisation
+```
+
+---
+
+### Le routage
+
+#### Méthode utilisée
+
+Le site utilise **Vue Router** en mode **historique HTML5** (`createWebHistory()`, dans `src/router/index.js`) :
+
+- les URL sont « propres » (`/collaborateur/realisations`, sans `#`) ;
+- changer de page **ne recharge pas** le site : Vue Router remplace seulement le composant affiché dans `<RouterView />` ;
+- comme les URL n'existent pas vraiment sur le serveur, celui-ci doit **renvoyer `index.html` pour toutes les adresses** (ex. avec nginx : `try_files $uri $uri/ /index.html;`). Sinon, actualiser une page autre que `/` donne une erreur 404.
+
+#### Déclaration d'une route
+
+Chaque route est un objet dans le tableau `routes` :
+
+```js
+{
+  path: '/collaborateur/realisation/:id',   // URL (":id" = paramètre variable)
+  name: 'voir-realisation',                  // nom utilisé dans les liens
+  component: VoirRealisation,                // composant affiché dans RouterView
+  meta: {
+    requiresAuth: true,                      // il faut être connecté
+    roles: ['collaborateur']                 // rôles autorisés
+  }
+}
+```
+
+| Champ `meta` | Effet |
+|---|---|
+| `requiresAuth: true` | Sans session, redirection vers `/login`. |
+| `roles: [...]` | Seuls les rôles listés y accèdent ; les autres sont renvoyés vers leur accueil. |
+| `guestOnly: true` | Réservé aux visiteurs non connectés (page de login) ; un utilisateur connecté est renvoyé vers son accueil. |
+
+#### Tableau des routes
+
+| URL | Nom | Composant | Accès |
+|---|---|---|---|
+| `/` | — | redirige vers `/login` | tous |
+| `/login` | `login` | `views/auth/LoginView.vue` | non connecté |
+| `/collaborateur` | `collaborateur-dashboard` | `components/Dashboard.vue` | collaborateur |
+| `/competences` | `competences` | `components/Competences.vue` | connecté |
+| `/collaborateur/realisations` | `realisations` | `views/Realisations/Realisations.vue` | collaborateur |
+| `/collaborateur/newrealisations` | `newrealisations` | `views/Realisations/FormulaireRealisation.vue` | collaborateur |
+| `/collaborateur/realisation/:id` | `voir-realisation` | `views/Realisations/voirRealisation.vue` | collaborateur |
+| `/collaborateur/realisation/:id/modifier` | `modifier-realisation` | `views/Realisations/modifierRealisation.vue` | collaborateur |
+| `/collaborateur/SuiviCompetence` | `SuiviCompetence` | `views/SuiviCompetence.vue` | collaborateur |
+| `/rh` | `rh-dashboard` | `views/rh-dashboard/Dashboard.vue` | rh |
+| `/rh/collaborateur` | `rh-collaborateurs` | `views/rh-dashboard/Collaborateurs.vue` | rh |
+| `/rh/collaborateur/:id` | `rh-portfolio` | `views/rh-dashboard/Portfolio.vue` | rh |
+| `/rh/newcollaborateur` | `rh-new-collaborateur` | `views/rh-dashboard/NewCollaborateur.vue` | rh |
+| `/profil` | `profil` | `components/Profil.vue` | connecté |
+
+#### Les rôles
+
+Le rôle n'est pas stocké dans une table de l'application : c'est le **rôle PostgreSQL** de l'utilisateur, champ `role` de `auth.users`, renvoyé par Supabase dans `session.user.role`. Deux valeurs sont utilisées : `collaborateur` et `rh`. Lorsqu'un RH crée un compte (`NewCollaborateur.vue`), la fonction RPC `definir_role_collaborateur` lui attribue le rôle `collaborateur`.
+
+| Rôle | Page d'accueil |
+|---|---|
+| `collaborateur` | `/collaborateur` |
+| `rh` | `/rh` |
+
+#### Le garde de navigation (`router.beforeEach`)
+
+Avant **chaque** changement de page, le routeur exécute une fonction de contrôle :
+
+```mermaid
+flowchart TD
+    A["Clic sur un lien<br/>ou saisie d'une URL"] --> B["router.beforeEach"]
+    B --> C["supabase.auth.getSession<br/>lit le cookie de session"]
+    C --> D{"Route guestOnly<br/>et déjà connecté ?"}
+    D -- oui --> H1["Redirection vers l'accueil du rôle"]
+    D -- non --> E{"requiresAuth<br/>et pas de session ?"}
+    E -- oui --> L["Redirection vers /login"]
+    E -- non --> F{"meta.roles défini<br/>et rôle absent ?"}
+    F -- oui --> H2["Accueil du rôle<br/>ou /login si rôle inconnu"]
+    F -- non --> OK["Navigation acceptée :<br/>le composant s'affiche dans RouterView"]
+```
+
+#### Naviguer dans le code
+
+Trois façons de changer de page :
+
+```vue
+<!-- 1. Lien par chemin -->
+<RouterLink to="/collaborateur/newrealisations">Nouvelle réalisation</RouterLink>
+
+<!-- 2. Lien par nom de route + paramètre (recommandé : ne casse pas si l'URL change) -->
+<RouterLink :to="{ name: 'voir-realisation', params: { id: realisation.id_situation } }">Voir</RouterLink>
+```
+
+```js
+// 3. Dans le script, après une action (connexion, enregistrement…)
+const router = useRouter()
+await router.push({ name: 'voir-realisation', params: { id: 12 } })
+```
+
+Pour **lire** l'URL actuelle (par exemple le paramètre `:id`) :
+
+```js
+const route = useRoute()
+const id = route.params.id   // "12" pour /collaborateur/realisation/12
+```
+
+`Portfolio.vue` surveille `route.params.id` avec un `watch` : si l'on passe d'un collaborateur à un autre, Vue réutilise le même composant et les données sont simplement rechargées.
+
+#### Le menu
+
+`MenuPrincipal.vue` construit ses liens à partir de l'objet `LIENS_PAR_ROLE` : pour ajouter une page au menu, il suffit d'ajouter une ligne dans la liste du rôle concerné (en plus de la route dans `router/index.js`). Le menu lit le rôle de la même façon que le garde (`session.user.role`) et se met à jour à chaque connexion ou déconnexion grâce à `supabase.auth.onAuthStateChange`. Selon la largeur de l'écran, les liens en trop passent dans un panneau « Plus » ; sur téléphone, le menu devient une barre d'onglets en bas.
+
+---
+
+### Fonctionnement d'un fichier .vue et récupération des données
+
+#### Structure d'un composant
+
+Chaque fichier `.vue` contient jusqu'à trois blocs :
+
+```vue
+<script setup>
+// 1. LOGIQUE : imports, données, fonctions, appels à Supabase
+</script>
+
+<template>
+  <!-- 2. AFFICHAGE : HTML enrichi par Vue (v-if, v-for, {{ }}, @click…) -->
+</template>
+
+<style scoped>
+/* 3. STYLE propre à ce composant uniquement (optionnel) */
+</style>
+```
+
+La plupart des pages se contentent des classes de la charte Socle (`sc-carte`, `sc-btn`, `sc-tableau`…) et n'ont pas ou peu de bloc `<style>`.
+
+#### Les imports : d'où vient chaque information
+
+```mermaid
+flowchart LR
+    PAGE["Page .vue<br/>ex. voirRealisation.vue"]
+
+    PAGE -->|"import { ref, computed, onMounted }"| VUE["vue<br/>réactivité"]
+    PAGE -->|"import { useRoute, useRouter }"| VR["vue-router<br/>URL + navigation"]
+    PAGE -->|"import { supabase }"| LIB["lib/supabase.js"]
+    PAGE -->|"import Icone"| ICO["components/Icone.vue"]
+    PAGE -->|"import realisationSchema"| ZOD["schemas/*.js<br/>validation Zod"]
+    PAGE -.->|"Profil.vue uniquement"| SRV["services/utilisateurService.js"]
+
+    LIB -->|"import"| CK["lib/cookieStorage.js"]
+    LIB -->|"import.meta.env"| ENV[".env<br/>URL + clé anon"]
+    SRV --> LIB
+    LIB <-->|"HTTP + jeton JWT"| SB[("Supabase")]
+```
+
+- **`lib/supabase.js`** crée **un seul client Supabase** pour tout le site. Toutes les pages l'importent : elles partagent donc la même session.
+- **`lib/cookieStorage.js`** indique à Supabase où garder la session : dans un **cookie** (`Max-Age=3600`, soit 1 h, renouvelé automatiquement par `autoRefreshToken`).
+- **`schemas/`** contient les règles de validation des formulaires (champs obligatoires, longueur du mot de passe…).
+- **`services/utilisateurService.js`** regroupe la lecture et la mise à jour du profil, utilisées par `Profil.vue`.
+
+#### Cycle de vie d'une page : exemple de `voirRealisation.vue`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant RV as RouterView
+    participant P as voirRealisation.vue
+    participant S as lib/supabase.js
+    participant API as Supabase (PostgREST)
+    participant DB as PostgreSQL
+
+    RV->>P: crée le composant (URL /collaborateur/realisation/12)
+    Note over P: refs initialisées :<br/>realisation = null, chargement = true<br/>→ le template affiche "Chargement…"
+    P->>S: onMounted → supabase.auth.getUser()
+    S-->>P: utilisateur connecté (lu via le cookie)
+    P->>S: from('situation').select('*').eq('id_situation', 12).eq('id_utilisateur', moi)
+    S->>API: GET /rest/v1/situation?... + jeton JWT
+    API->>DB: SELECT avec règles RLS
+    DB-->>P: ligne de la réalisation
+    P->>S: from('valider').select('id_competence').eq('id_situation', 12)
+    S-->>P: liste des compétences liées
+    P->>S: from('competence').in(ids) puis from('categorie')
+    S-->>P: compétences + catégories
+    Note over P: realisation.value = ...<br/>chargement.value = false
+    P-->>RV: Vue met à jour le template automatiquement
+```
+
+Toutes les pages suivent ce même schéma :
+
+1. **Déclarer les données réactives** avec `ref()` (ex. `const realisations = ref([])`, `const chargement = ref(true)`).
+2. **Charger les données dans `onMounted()`**, c'est-à-dire juste après l'affichage du composant.
+3. **Vérifier l'utilisateur** avec `supabase.auth.getUser()` pour filtrer les données sur son identifiant.
+4. **Interroger Supabase**, puis ranger le résultat dans les `ref` : `realisations.value = data`.
+5. **Le template se met à jour tout seul** : Vue détecte le changement de la `ref` et réaffiche les parties concernées (`v-if="chargement"`, `v-for="r in realisations"`…).
+6. Les données **dérivées** (filtres, tris, recherche) sont calculées avec `computed()` et se recalculent dès qu'une donnée source change (ex. `competencesFiltrees` dans les formulaires).
+
+#### Les deux façons d'interroger Supabase
+
+**a) Requête directe sur une table (query builder)**, pour les opérations simples :
+
+```js
+// Lire
+const { data, error } = await supabase
+  .from('situation')
+  .select('*')
+  .eq('id_utilisateur', authData.user.id)
+
+// Créer
+await supabase.from('situation').insert([{ nom, description, ... }]).select()
+
+// Modifier
+await supabase.from('situation').update({ nom }).eq('id_situation', id)
+
+// Supprimer
+await supabase.from('valider').delete().eq('id_situation', id)
+```
+
+On peut aussi faire des **jointures** grâce aux clés étrangères, comme dans `SuiviCompetence.vue` :
+
+```js
+supabase.from('competence')
+  .select('id_competence, code, nom, valider!inner(situation!inner(id_utilisateur))')
+  .eq('valider.situation.id_utilisateur', authData.user.id)
+```
+
+**b) Appel d'une fonction PostgreSQL (RPC)**, pour les calculs complexes ou les données réservées au RH :
+
+```js
+const { data, error } = await supabase.rpc('get_collaborator_profile', { p_user_id: id })
+```
+
+La fonction s'exécute **dans la base** et renvoie le résultat déjà calculé (statistiques, comptages, jointures sur `auth.users`…). C'est la méthode utilisée par toutes les pages RH et par l'export PDF.
+
+Chaque appel renvoie `{ data, error }` : on vérifie toujours `error` avant d'utiliser `data`, puis on affiche un message dans un bloc `sc-alerte sc-alerte--erreur`.
+
+#### Communication entre composants : les props
+
+Un composant parent transmet des informations à un composant enfant par des **attributs** (props), déclarés dans l'enfant avec `defineProps` :
+
+```vue
+<!-- Icone.vue (enfant) -->
+<script setup>
+defineProps({
+  nom:    { type: String, required: true },
+  taille: { type: String, default: '' }
+})
+</script>
+```
+
+```vue
+<!-- Dans une page (parent) -->
+<Icone nom="fleche" taille="petite" />
+<RhNavBar title="Liste des collaborateurs" />
+```
+
+Il n'y a pas de magasin de données global (Pinia/Vuex) : chaque page récupère elle-même ses données auprès de Supabase, et la seule information partagée est la **session**, conservée par le client Supabase.
+
+#### Cas particulier : la création de compte par le RH
+
+`NewCollaborateur.vue` crée un **second client Supabase** sans persistance de session (`persistSession: false`). Sans cela, `signUp` connecterait automatiquement le nouveau compte et **déconnecterait le RH**. Le client principal (`lib/supabase.js`) appelle ensuite la RPC `definir_role_collaborateur` pour attribuer le rôle au nouveau compte.
+
+#### Cas particulier : l'export PDF
+
+Dans `Realisations.vue`, le bouton « Exporter en PDF » appelle la RPC `export_portfolio`, qui renvoie en un seul JSON les catégories, les compétences et les réalisations du collaborateur. Le PDF est ensuite dessiné **dans le navigateur** avec jsPDF (chargé seulement au moment du clic, avec `import('jspdf')`), sous la forme d'une matrice réalisations × compétences. La police DejaVu Sans est intégrée pour conserver les accents.
+
+---
+
+### Base de données : tables et fonctions RPC
+
+#### Tables utilisées par le front
+
+```mermaid
+erDiagram
+    CATEGORIE ||--o{ CATEGORIE : "id_categorie1 = bloc parent"
+    CATEGORIE ||--o{ COMPETENCE : contient
+    COMPETENCE ||--o{ VALIDER : "est validée par"
+    SITUATION ||--o{ VALIDER : "valide"
+    AUTH_USERS ||--o{ SITUATION : "réalise"
+
+    CATEGORIE {
+        int id_categorie
+        string code
+        string nom
+        int id_categorie1 "null = bloc"
+    }
+    COMPETENCE {
+        int id_competence
+        string code
+        string nom
+        int id_categorie
+    }
+    SITUATION {
+        int id_situation
+        string nom
+        string description
+        date date_debut
+        date date_fin
+        string type "Professionnelle / Personnelle"
+        string source
+        uuid id_utilisateur
+    }
+    VALIDER {
+        int id_situation
+        int id_competence
+    }
+    AUTH_USERS {
+        uuid id
+        string email
+        string role "collaborateur / rh"
+    }
+```
+
+- **`categorie`** est hiérarchique : une ligne avec `id_categorie1 = null` est un **bloc** ; sinon c'est une **sous-catégorie** rattachée au bloc `id_categorie1`.
+- Une **réalisation** est stockée dans la table **`situation`**.
+- **`valider`** est la table de liaison *plusieurs-à-plusieurs* entre réalisations et compétences.
+
+#### Fonctions RPC appelées
+
+| Fonction | Paramètres | Utilisée dans | Rôle |
+|---|---|---|---|
+| `get_collaborators_count` | — | rh-dashboard/Dashboard | Nombre de collaborateurs |
+| `get_competences_stats` | — | rh-dashboard/Dashboard | Utilisations des compétences par catégorie (graphique) |
+| `get_active_collaborators` | — | rh-dashboard/Dashboard | Dernières connexions |
+| `get_collaborators` | — | Collaborateurs | Liste avec nombre de réalisations et de compétences |
+| `get_collaborator_profile` | `p_user_id` | Portfolio | Profil d'un collaborateur |
+| `get_collaborator_realizations` | `p_user_id` | Portfolio | Réalisations et leurs compétences |
+| `get_collaborator_competences` | `p_user_id` | Portfolio | Couverture du référentiel par catégorie |
+| `definir_role_collaborateur` | `user_uuid` | NewCollaborateur | Attribue le rôle `collaborateur` |
+| `export_portfolio` | — | Realisations | Données complètes du PDF |
+
+Ces fonctions sont définies dans le dump SQL de la base (voir [Installer la bdd](#installer-la-bdd)).
+
+---
+
+### Points d'attention
+
+- **La sécurité réelle est dans la base, pas dans le routeur.** Le garde `beforeEach` ne fait que masquer des pages ; toute personne disposant de la clé anon peut appeler l'API directement. Ce sont les règles **RLS** et les droits des fonctions RPC qui doivent empêcher un collaborateur de lire les données d'un autre ou d'appeler les RPC RH.
+- **Routes manquantes :** le sous-menu RH pointe vers `/rh/synthese`, `/rh/recherche-filtres` et `/rh/competences-attendues`, qui ne sont pas encore déclarées dans `router/index.js`.
+- **`SuiviCompetence.vue`** utilise `<Icone>` sans l'importer : l'icône de l'état vide ne s'affiche pas. Il faut ajouter `import Icone from '@/components/Icone.vue'`.
+- **Pages RH :** `MenuPrincipal` est déjà affiché par `App.vue` ; `RhNavBar` y ajoute un fil d'Ariane, mais sa recherche, sa cloche et son avatar (« CM » en dur) ne sont pas encore fonctionnels.
+- **Boutons de connexion rapide** (`LoginView.vue`, `v-if="true"`) : à désactiver avant une mise en production.
