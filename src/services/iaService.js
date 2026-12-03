@@ -1,7 +1,8 @@
 import { supabase } from '../lib/supabase';
 
 const LM_STUDIO_URL = 'http://176.189.110.146:1234';
-const LM_STUDIO_TOKEN = 'sk-lm-pJcwqZjZ:Z3nvvrPxx5TTfniCf1OB';
+const LM_STUDIO_TOKEN = import.meta.env.VITE_IA_TOKEN || '';
+
 
 export async function envoieIA(description, competences) {
     const listeCompetences = competences
