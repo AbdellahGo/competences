@@ -8,6 +8,7 @@ import RhDashboard from "@/views/rh-dashboard/Dashboard.vue"
 import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
 import NewCollaborateur from "@/views/rh-dashboard/NewCollaborateur.vue"
 import Portfolio from "@/views/rh-dashboard/Portfolio.vue"
+import Synthese from "@/views/rh-dashboard/Synthese.vue"
 
 import Realisations from "@/views/Realisations/Realisations.vue"
 import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
@@ -53,7 +54,6 @@ const routes = [
       requiresAuth: true
     }
   },
-
   {
     path: '/collaborateur/realisations',
     name: 'realisations',
@@ -63,7 +63,6 @@ const routes = [
       roles: ['collaborateur']
     }
   },
-
   {
     path: '/collaborateur/realisation/:id',
     name: 'voir-realisation',
@@ -73,7 +72,6 @@ const routes = [
       roles: ['collaborateur']
     }
   },
-
   {
     path: '/collaborateur/realisation/:id/modifier',
     name: 'modifier-realisation',
@@ -83,7 +81,6 @@ const routes = [
       roles: ['collaborateur']
     }
   },
-
   {
     path: '/collaborateur/newrealisations',
     name: 'newrealisations',
@@ -93,7 +90,6 @@ const routes = [
       roles: ['collaborateur']
     }
   },
-
   {
     path: '/collaborateur/SuiviCompetence',
     name: 'SuiviCompetence',
@@ -127,6 +123,15 @@ const routes = [
     path: '/rh/collaborateur/:id',
     name: 'rh-portfolio',
     component: Portfolio,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+  {
+    path: '/rh/synthese',
+    name: 'rh-synthese',
+    component: Synthese,
     meta: {
       requiresAuth: true,
       roles: ['rh']
