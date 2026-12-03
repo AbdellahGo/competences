@@ -599,21 +599,29 @@ textarea.sc-input { height: auto; min-height: 120px; padding: 12px 14px; line-he
 .sc-tableau__enfant td:first-child { padding-left: 44px; }
 
 /* Bouton de tri dans un en-tête de colonne (ex : page Suivi des compétences).
-   Il reprend le style de l'en-tête (mono, majuscules, gris).
-   Classes d'état : est-actif = colonne triée, est-croissant = tri du plus petit au plus grand.
-   <th><button class="sc-tableau__tri est-actif">Code <Icone nom="chevron" taille="petite" /></button></th> */
+   Il reprend le style de l'en-tête (mono, majuscules, gris) et garde la flèche ↑ / ↓.
+   Classe d'état : est-actif = colonne actuellement triée.
+   <th><button class="sc-tableau__tri est-actif">Code <span class="sc-tableau__fleche">↓</span></button></th> */
 .sc-tableau__tri {
-  display: inline-flex; align-items: center; gap: var(--sc-1);
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 0; border: 0; background: none;
   color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
   cursor: pointer;
   transition: color var(--sc-transition);
 }
 .sc-tableau__tri:hover, .sc-tableau__tri.est-actif { color: var(--sc-encre); }
-/* Le chevron du sprite pointe à droite : vers le bas = décroissant, vers le haut = croissant */
-.sc-tableau__tri .sc-icone { transform: rotate(90deg); opacity: .45; transition: transform var(--sc-transition), opacity var(--sc-transition); }
-.sc-tableau__tri.est-actif .sc-icone { opacity: 1; }
-.sc-tableau__tri.est-croissant .sc-icone { transform: rotate(-90deg); }
+/* La flèche : petite pastille, pleine (encre) sur la colonne triée */
+.sc-tableau__fleche {
+  display: inline-grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 4px;
+  border: 1px solid var(--sc-ligne-forte);
+  background: var(--sc-blanc); color: var(--sc-gris);
+  font: 600 12px/1 var(--sc-police-code); letter-spacing: 0;
+  transition: background var(--sc-transition), color var(--sc-transition), border-color var(--sc-transition);
+}
+.sc-tableau__tri:hover .sc-tableau__fleche { border-color: var(--sc-encre); color: var(--sc-encre); }
+.sc-tableau__tri.est-actif .sc-tableau__fleche { background: var(--sc-encre); border-color: var(--sc-encre); color: var(--sc-papier); }
+.sc-tableau__tri:focus-visible { outline: 2px solid var(--sc-bleu); outline-offset: 2px; border-radius: 2px; }
 
 /* Colonne de nombres : alignée à droite (à mettre sur le th et les td), chiffre mis en avant */
 .sc-tableau .sc-tableau__col-nombre { width: 160px; text-align: right; }

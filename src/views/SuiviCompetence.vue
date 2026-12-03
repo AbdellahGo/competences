@@ -167,11 +167,11 @@ function sortComp(nom_colonne) {
                             <button
                                 type="button"
                                 class="sc-tableau__tri"
-                                :class="{ 'est-actif': sortColonne === 'code', 'est-croissant': sortColonne === 'code' && sensSort === 1 }"
+                                :class="{ 'est-actif': sortColonne === 'code' }"
                                 @click="sortComp('code')"
                             >
                                 Code
-                                <Icone nom="chevron" taille="petite" />
+                                <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'code' ? '↑' : '↓' }}</span>
                             </button>
                         </th>
                         <th>Nom</th>
@@ -179,11 +179,11 @@ function sortComp(nom_colonne) {
                             <button
                                 type="button"
                                 class="sc-tableau__tri"
-                                :class="{ 'est-actif': sortColonne === 'NbApparition', 'est-croissant': sortColonne === 'NbApparition' && sensSort === 1 }"
+                                :class="{ 'est-actif': sortColonne === 'NbApparition' }"
                                 @click="sortComp('NbApparition')"
                             >
-                                Réalisations
-                                <Icone nom="chevron" taille="petite" />
+                                Nombre de réalisations
+                                <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'NbApparition' ? '↑' : '↓' }}</span>
                             </button>
                         </th>
                     </tr>
