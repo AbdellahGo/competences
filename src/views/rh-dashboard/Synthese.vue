@@ -16,6 +16,8 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 
 const search = ref('')
+// Cette variable pourra contenir cinq valeurs : default, clollaborators-desc, clollaborators-asc, realizations-desc, realizations-asc
+const selectedSort = ref('default')
 const selectedCategory = ref('all')
 const selectedStatus = ref('all')
 
@@ -215,7 +217,7 @@ const filteredSkills = computed(() => {
         const matchesCategory =
             selectedCategory.value === 'all' ||
             selectedCategory.value ===
-                String(skill.id_categorie)
+            String(skill.id_categorie)
 
         const matchesStatus =
             selectedStatus.value === 'all' ||
@@ -234,6 +236,44 @@ const filteredSkills = computed(() => {
     })
 })
 
+const sortedSkills = computed(() => {
+    const result = [...filteredSkills.value]
+
+    switch (selectedSort.value) {
+
+        case 'collaborators-desc':
+            return result.sort((a, b) =>
+                b.collaborators_count - a.collaborators_count
+            )
+
+        case 'collaborators-asc':
+            return result.sort((a, b) =>
+                a.collaborators_count - b.collaborators_count
+            )
+
+        case 'realizations-desc':
+            return result.sort((a, b) =>
+                b.realizations_count - a.realizations_count
+            )
+
+        case 'realizations-asc':
+            return result.sort((a, b) =>
+                a.realizations_count - b.realizations_count
+            )
+
+        default:
+            return result
+    }
+})
+
+const toggleSort = (column) => {
+    if (selectedSort.value === `${column}-desc`) {
+        selectedSort.value = `${column}-asc`
+    } else {
+        selectedSort.value = `${column}-desc`
+    }
+}
+
 // Pagination
 
 const totalPages = computed(() => {
@@ -246,7 +286,7 @@ const totalPages = computed(() => {
 const paginatedSkills = computed(() => {
     const start = (currentPage.value - 1) * pageSize
 
-    return filteredSkills.value.slice(
+    return sortedSkills.value.slice(
         start,
         start + pageSize
     )
@@ -268,11 +308,17 @@ const resetFilters = () => {
     search.value = ''
     selectedCategory.value = 'all'
     selectedStatus.value = 'all'
+    selectedSort.value = 'default'
     currentPage.value = 1
 }
 
 watch(
-    [search, selectedCategory, selectedStatus],
+    [
+        search,
+        selectedCategory,
+        selectedStatus,
+        selectedSort
+    ],
     () => {
         currentPage.value = 1
     }
@@ -344,7 +390,7 @@ const exportSummary = () => {
         'Statut'
     ]
 
-    const rows = filteredSkills.value.map(skill => [
+    const rows = sortedSkills.value.map(skill => [
         skill.code,
         skill.nom,
         skill.categorie,
@@ -410,12 +456,8 @@ onMounted(() => {
                         </p>
                     </div>
 
-                    <button
-                        type="button"
-                        class="action-btn"
-                        :disabled="isLoading || !!errorMessage"
-                        @click="exportSummary"
-                    >
+                    <button type="button" class="action-btn" :disabled="isLoading || !!errorMessage"
+                        @click="exportSummary">
                         <i class="bi bi-download"></i>
                         Exporter la synthèse
                     </button>
@@ -431,10 +473,7 @@ onMounted(() => {
                 <div v-else-if="errorMessage" class="error" role="alert">
                     <p>{{ errorMessage }}</p>
 
-                    <button
-                        class="action-btn"
-                        @click="getSkillsSummary"
-                    >
+                    <button class="action-btn" @click="getSkillsSummary">
                         Réessayer
                     </button>
                 </div>
@@ -445,24 +484,16 @@ onMounted(() => {
 
                     <div class="stats-cards">
 
-                        <div
-                            v-for="card in statsCardsData"
-                            :key="card.title"
-                            class="stat-card"
-                        >
+                        <div v-for="card in statsCardsData" :key="card.title" class="stat-card">
 
                             <div class="stat-header">
 
                                 <span>{{ card.title }}</span>
 
-                                <span
-                                    class="stat-icon"
-                                    :style="{
-                                        color: card.color,
-                                        backgroundColor: card.color + '18'
-                                    }"
-                                    v-html="card.icon"
-                                ></span>
+                                <span class="stat-icon" :style="{
+                                    color: card.color,
+                                    backgroundColor: card.color + '18'
+                                }" v-html="card.icon"></span>
 
                             </div>
 
@@ -490,20 +521,11 @@ onMounted(() => {
 
                         </div>
 
-                        <div
-                            class="progress-track"
-                            role="progressbar"
-                            aria-label="Couverture globale"
-                            :aria-valuenow="coverageRate"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                        >
-                            <div
-                                class="progress-fill"
-                                :style="{
-                                    width: `${coverageRate}%`
-                                }"
-                            ></div>
+                        <div class="progress-track" role="progressbar" aria-label="Couverture globale"
+                            :aria-valuenow="coverageRate" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-fill" :style="{
+                                width: `${coverageRate}%`
+                            }"></div>
                         </div>
 
                         <p>
@@ -541,11 +563,7 @@ onMounted(() => {
 
                             <div class="category-chart">
 
-                                <div
-                                    v-for="category in categoryStats"
-                                    :key="category.id"
-                                    class="category-item"
-                                >
+                                <div v-for="category in categoryStats" :key="category.id" class="category-item">
 
                                     <div class="bars-container">
 
@@ -555,15 +573,11 @@ onMounted(() => {
                                                 {{ category.referenced }}
                                             </span>
 
-                                            <div
-                                                class="vertical-bar referenced-bar"
-                                                :style="{
-                                                    height: `${
-                                                        category.referenced /
-                                                        maxCategoryAmount * 150
+                                            <div class="vertical-bar referenced-bar" :style="{
+                                                height: `${category.referenced /
+                                                    maxCategoryAmount * 150
                                                     }px`
-                                                }"
-                                            ></div>
+                                            }"></div>
 
                                         </div>
 
@@ -573,15 +587,11 @@ onMounted(() => {
                                                 {{ category.mobilized }}
                                             </span>
 
-                                            <div
-                                                class="vertical-bar mobilized-bar"
-                                                :style="{
-                                                    height: `${
-                                                        category.mobilized /
-                                                        maxCategoryAmount * 150
+                                            <div class="vertical-bar mobilized-bar" :style="{
+                                                height: `${category.mobilized /
+                                                    maxCategoryAmount * 150
                                                     }px`
-                                                }"
-                                            ></div>
+                                            }"></div>
 
                                         </div>
 
@@ -602,19 +612,13 @@ onMounted(() => {
 
                             </div>
 
-                            <p
-                                v-if="categoryStats.length === 0"
-                                class="empty"
-                            >
+                            <p v-if="categoryStats.length === 0" class="empty">
                                 Aucune catégorie disponible.
                             </p>
 
                             <div class="category-description">
 
-                                <p
-                                    v-for="category in categoryStats"
-                                    :key="category.id"
-                                >
+                                <p v-for="category in categoryStats" :key="category.id">
                                     <strong>
                                         {{ category.code || '—' }} :
                                     </strong>
@@ -636,18 +640,11 @@ onMounted(() => {
 
                             <div class="top-skills">
 
-                                <div
-                                    v-for="(skill, index) in topSkills"
-                                    :key="skill.id_competence"
-                                    class="top-skill"
-                                >
+                                <div v-for="(skill, index) in topSkills" :key="skill.id_competence" class="top-skill">
 
                                     <div class="skill-header">
 
-                                        <button
-                                            class="text-btn"
-                                            @click="openSkill(skill)"
-                                        >
+                                        <button class="text-btn" @click="openSkill(skill)">
                                             {{ skill.nom }}
                                         </button>
 
@@ -660,28 +657,21 @@ onMounted(() => {
 
                                     <div class="progress-track">
 
-                                        <div
-                                            class="progress-fill"
-                                            :style="{
-                                                backgroundColor:
-                                                    colors[index % colors.length],
+                                        <div class="progress-fill" :style="{
+                                            backgroundColor:
+                                                colors[index % colors.length],
 
-                                                width: `${
-                                                    skill.collaborators_count /
-                                                    Math.max(1, collaboratorsCount)
-                                                    * 100
+                                            width: `${skill.collaborators_count /
+                                                Math.max(1, collaboratorsCount)
+                                                * 100
                                                 }%`
-                                            }"
-                                        ></div>
+                                        }"></div>
 
                                     </div>
 
                                 </div>
 
-                                <p
-                                    v-if="topSkills.length === 0"
-                                    class="empty"
-                                >
+                                <p v-if="topSkills.length === 0" class="empty">
                                     Aucune compétence mobilisée.
                                 </p>
 
@@ -703,11 +693,7 @@ onMounted(() => {
 
                         <div class="toolbar">
 
-                            <input
-                                v-model="search"
-                                type="search"
-                                placeholder="Rechercher une compétence..."
-                            />
+                            <input v-model="search" type="search" placeholder="Rechercher une compétence..." />
 
                             <select v-model="selectedCategory">
 
@@ -715,11 +701,8 @@ onMounted(() => {
                                     Toutes les catégories
                                 </option>
 
-                                <option
-                                    v-for="category in categoryStats"
-                                    :key="category.id"
-                                    :value="String(category.id)"
-                                >
+                                <option v-for="category in categoryStats" :key="category.id"
+                                    :value="String(category.id)">
                                     {{ category.code }} —
                                     {{ category.title }}
                                 </option>
@@ -742,10 +725,39 @@ onMounted(() => {
 
                             </select>
 
-                            <button
-                                class="action-btn"
-                                @click="resetFilters"
-                            >
+                            <select v-model="selectedSort" class="sc-input">
+
+                                <option value="default">
+                                    Tri par défaut
+                                </option>
+
+                                <div label="Collaborateurs">
+
+                                    <option value="collaborators-desc">
+                                        Collaborateurs : décroissant
+                                    </option>
+
+                                    <option value="collaborators-asc">
+                                        Collaborateurs : croissant
+                                    </option>
+
+                                </div>
+
+                                <optgroup label="Réalisations liées">
+
+                                    <option value="realizations-desc">
+                                        Réalisations : décroissant
+                                    </option>
+
+                                    <option value="realizations-asc">
+                                        Réalisations : croissant
+                                    </option>
+
+                                </optgroup>
+
+                            </select>
+
+                            <button class="action-btn" @click="resetFilters">
                                 Réinitialiser
                             </button>
 
@@ -758,8 +770,51 @@ onMounted(() => {
                                 <thead>
                                     <tr>
                                         <th>Compétence</th>
-                                        <th>Collaborateurs</th>
-                                        <th>Réalisations liées</th>
+
+                                        <th :aria-sort="selectedSort === 'collaborators-desc'
+                                            ? 'descending'
+                                            : selectedSort === 'collaborators-asc'
+                                                ? 'ascending'
+                                                : 'none'
+                                            ">
+                                            <button type="button" class="sort-header"
+                                                @click="toggleSort('collaborators')">
+                                                Collaborateurs
+
+                                                <span>
+                                                    {{
+                                                        selectedSort === 'collaborators-desc'
+                                                            ? '↓'
+                                                            : selectedSort === 'collaborators-asc'
+                                                                ? '↑'
+                                                                : '↕'
+                                                    }}
+                                                </span>
+                                            </button>
+                                        </th>
+
+                                        <th :aria-sort="selectedSort === 'realizations-desc'
+                                            ? 'descending'
+                                            : selectedSort === 'realizations-asc'
+                                                ? 'ascending'
+                                                : 'none'
+                                            ">
+                                            <button type="button" class="sort-header"
+                                                @click="toggleSort('realizations')">
+                                                Réalisations liées
+
+                                                <span>
+                                                    {{
+                                                        selectedSort === 'realizations-desc'
+                                                            ? '↓'
+                                                            : selectedSort === 'realizations-asc'
+                                                                ? '↑'
+                                                                : '↕'
+                                                    }}
+                                                </span>
+                                            </button>
+                                        </th>
+
                                         <th>Statut</th>
                                         <th>Action</th>
                                     </tr>
@@ -767,10 +822,7 @@ onMounted(() => {
 
                                 <tbody>
 
-                                    <tr
-                                        v-for="skill in paginatedSkills"
-                                        :key="skill.id_competence"
-                                    >
+                                    <tr v-for="skill in paginatedSkills" :key="skill.id_competence">
 
                                         <td>
 
@@ -795,13 +847,10 @@ onMounted(() => {
 
                                         <td>
 
-                                            <span
-                                                class="status"
-                                                :class="{
-                                                    mobilized:
-                                                        skill.collaborators_count > 0
-                                                }"
-                                            >
+                                            <span class="status" :class="{
+                                                mobilized:
+                                                    skill.collaborators_count > 0
+                                            }">
                                                 {{ skill.collaborators_count > 0
                                                     ? 'Mobilisée'
                                                     : 'Non mobilisée'
@@ -812,13 +861,8 @@ onMounted(() => {
 
                                         <td>
 
-                                            <button
-                                                class="action-btn"
-                                                :disabled="
-                                                    skill.collaborators_count === 0
-                                                "
-                                                @click="openSkill(skill)"
-                                            >
+                                            <button class="action-btn" :disabled="skill.collaborators_count === 0
+                                                " @click="openSkill(skill)">
                                                 <i class="bi bi-people"></i>
                                                 Voir
                                             </button>
@@ -853,11 +897,7 @@ onMounted(() => {
 
                             <div class="pagination">
 
-                                <button
-                                    class="action-btn"
-                                    :disabled="currentPage === 1"
-                                    @click="previousPage"
-                                >
+                                <button class="action-btn" :disabled="currentPage === 1" @click="previousPage">
                                     Précédent
                                 </button>
 
@@ -866,11 +906,7 @@ onMounted(() => {
                                     sur {{ totalPages }}
                                 </span>
 
-                                <button
-                                    class="action-btn"
-                                    :disabled="currentPage >= totalPages"
-                                    @click="nextPage"
-                                >
+                                <button class="action-btn" :disabled="currentPage >= totalPages" @click="nextPage">
                                     Suivant
                                 </button>
 
@@ -890,13 +926,8 @@ onMounted(() => {
 
         <Teleport to="body">
 
-            <dialog
-                ref="skillDialog"
-                class="skill-dialog"
-                aria-labelledby="skill-dialog-title"
-                @close="handleDialogClose"
-                @click.self="closeSkill"
-            >
+            <dialog ref="skillDialog" class="skill-dialog" aria-labelledby="skill-dialog-title"
+                @close="handleDialogClose" @click.self="closeSkill">
 
                 <div v-if="selectedSkill">
 
@@ -916,11 +947,7 @@ onMounted(() => {
 
                         </div>
 
-                        <button
-                            class="close-btn"
-                            aria-label="Fermer"
-                            @click="closeSkill"
-                        >
+                        <button class="close-btn" aria-label="Fermer" @click="closeSkill">
                             &times;
                         </button>
 
@@ -928,11 +955,8 @@ onMounted(() => {
 
                     <div class="modal-body">
 
-                        <div
-                            v-for="collaborator in selectedSkill.collaborators"
-                            :key="collaborator.id"
-                            class="collaborator-row"
-                        >
+                        <div v-for="collaborator in selectedSkill.collaborators" :key="collaborator.id"
+                            class="collaborator-row">
 
                             <div class="avatar">
                                 {{ getInitials(collaborator.name) }}
@@ -950,20 +974,14 @@ onMounted(() => {
 
                             </div>
 
-                            <RouterLink
-                                :to="`/rh/collaborateur/${collaborator.id}`"
-                                class="action-btn"
-                                @click="closeSkill"
-                            >
+                            <RouterLink :to="`/rh/collaborateur/${collaborator.id}`" class="action-btn"
+                                @click="closeSkill">
                                 Voir le portfolio
                             </RouterLink>
 
                         </div>
 
-                        <p
-                            v-if="selectedSkill.collaborators.length === 0"
-                            class="empty"
-                        >
+                        <p v-if="selectedSkill.collaborators.length === 0" class="empty">
                             Aucun collaborateur associé.
                         </p>
 
@@ -971,10 +989,7 @@ onMounted(() => {
 
                     <div class="modal-footer">
 
-                        <button
-                            class="action-btn"
-                            @click="closeSkill"
-                        >
+                        <button class="action-btn" @click="closeSkill">
                             Fermer
                         </button>
 
@@ -1454,5 +1469,50 @@ tbody tr:hover {
     .page-content {
         padding: 15px;
     }
+}
+/* Tri des colonnes du tableau */
+
+.sort-header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-2);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--sc-gris);
+    font: inherit;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--sc-transition);
+}
+
+.sort-header span {
+    font-size: 15px;
+}
+
+.sort-header:hover {
+    color: var(--sc-bleu);
+}
+
+th[aria-sort="ascending"] .sort-header,
+th[aria-sort="descending"] .sort-header {
+    color: var(--sc-bleu);
+    font-weight: 600;
+}
+
+.sort-header:focus-visible {
+    outline: 2px solid var(--sc-bleu);
+    outline-offset: 4px;
+    border-radius: var(--sc-rayon);
+}
+
+.toolbar select.sc-input {
+    width: auto;
+    max-width: 280px;
+    padding-right: 36px;
+    font-family: var(--sc-police);
+    background-color: var(--sc-champ);
+    border-radius: var(--sc-rayon);
 }
 </style>
