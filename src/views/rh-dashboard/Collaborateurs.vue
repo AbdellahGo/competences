@@ -43,7 +43,11 @@ const getCollaboratorName = (user) => {
     const prenom = user.prenom?.trim() || ''
 
     if (nom || prenom) {
-        return `${prenom} ${nom}`.trim()
+        return formatName(`${prenom} ${nom}`.trim())
+    }
+
+    if (user.name?.trim()) {
+        return formatName(user.name)
     }
 
     // Si aucun nom n'existe, utiliser l'email

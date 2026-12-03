@@ -187,7 +187,6 @@ const getActiveCollaborators = async () => {
         }
     })
 }
-
 onMounted(async () => {
     await Promise.all([
         getCollaboratorsCount(),
