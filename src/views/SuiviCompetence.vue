@@ -9,7 +9,8 @@ import { supabase } from '../lib/supabase'
 const listeCompetences = ref([])
 const listeCompetencesEf = ref([])
 const competenceSelectionne = ref('')
-const sensSort = ref (1)
+const sensSort = ref (-1)
+const sortColonne = ref ('NbApparition')
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// fonction à l'initialisation de la page
 
@@ -56,9 +57,17 @@ const competencesFiltrees = computed (() => {
     return listeCompetencesEf.value.filter(c => normaliser(c.nom).includes(recherche))
 })
 
-// Permet de changer l'ordre du tableau pour remonter plus facilement les compétences les moins présentes dans les réalisations
+// Permet de changer l'ordre du tableau selon la colonne suivant un ordre de grandeur (plus petit vers le plus grand ou inversement)
 const competencesSort = computed (() => {
-        return [...competencesFiltrees.value].sort((a, b) => (a.NbApparition - b.NbApparition) * sensSort.value)
+    return [...competencesFiltrees.value].sort((a, b) => { 
+        const va = a[sortColonne.value]
+        const vb = b[sortColonne.value]
+
+        if (typeof va === 'number') {
+            return (va - vb) * sensSort.value
+        }
+        return va.localeCompare(vb, undefined, { numeric: true }) * sensSort.value
+    })
 })
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Fonctions utiles
@@ -82,8 +91,14 @@ function resetCompS() {
     competenceSelectionne.value = ""
 }
 
-function sortComp() {
-    sensSort.value = sensSort.value * -1
+// Permet de trier le tableau en fonction de la colonne envoyé dans la fonction
+function sortComp(nom_colonne) {
+    if (nom_colonne !== sortColonne.value) {
+        sortColonne.value = nom_colonne;
+        sensSort.value = -1;
+    } else {
+        sensSort.value = sensSort.value * -1
+    }
 }
 
 </script>
@@ -115,9 +130,9 @@ function sortComp() {
     <table>
         <thead>
             <tr>
-                <th>Code</th>
+                <th>Code <input type="button" name="sortC" id="sortC" @click="sortComp('code')" :value="sensSort === 1 && sortColonne === 'code' ? '↑' : '↓' "></input></th>
                 <th>Nom</th>
-                <th>Nombre de réalisations <input type="button" name="sort" id="sort" @click="sortComp" :value="sensSort.value === 1 ? '↑' : '↓' "></input> </th>
+                <th>Nombre de réalisations <input type="button" name="sortNb" id="sortNb" @click="sortComp('NbApparition')" :value="sensSort === 1 && sortColonne === 'NbApparition' ? '↑' : '↓' "></input> </th>
             </tr>
         </thead>
         <tbody>
