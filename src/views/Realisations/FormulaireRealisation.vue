@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { supabase } from '../../lib/supabase'
 import Icone from '@/components/Icone.vue'
+import { envoieIA } from '@/services/iaService.js'
 import { realisationSchema } from '@/schemas/RealisationSchemas'
 
 // 2. États de la page
@@ -10,11 +11,13 @@ const utilisateur = ref(null)
 // Les listes issues de la base de données
 const listeCompetences = ref([])
 const listeCategories = ref([])
+const chargementIA = ref(false)
 
 // Filtres
 const recherche = ref('')
 const blocSelectionne = ref('') // Niveau 1
 const categorieSelectionnee = ref('') // Niveau 2
+const afficherUniquementCochees = ref(false)
 
 // Erreurs de validation Zod
 const erreursChamps = ref({})
@@ -101,6 +104,10 @@ const competencesFiltrees = computed(() => {
     )
   }
 
+  if (afficherUniquementCochees.value) {
+    resultat = resultat.filter(comp => form.competencesSelect.includes(comp.id_competence))
+  }
+
   resultat.sort((a, b) => {
     if (!a.code) return 1
     if (!b.code) return -1
@@ -110,7 +117,47 @@ const competencesFiltrees = computed(() => {
   return resultat
 })
 
-// 6. Soumission du formulaire avec validation Zod
+const cocherCompetencesAvecIA = async () => {
+  chargementIA.value = true
+
+  try {
+    const reponse = await envoieIA(form.description, listeCompetences.value)
+
+    // Le service doit renvoyer le tableau JSON de codes demandé dans le prompt.
+    const codesProposes = JSON.parse(reponse)
+    if (!Array.isArray(codesProposes) || !codesProposes.every(code => typeof code === 'string')) {
+      throw new Error('La réponse de l’IA n’est pas une liste de codes valide.')
+    }
+
+    const codesInconnus = codesProposes.filter(code =>
+      !listeCompetences.value.some(competence => competence.code === code)
+    )
+    if (codesInconnus.length > 0) {
+      throw new Error(`L’IA a renvoyé des codes inconnus : ${codesInconnus.join(', ')}`)
+    }
+
+    // Les cases utilisent les identifiants de compétence, pas leurs codes.
+    const nouvellesSelections = listeCompetences.value
+      .filter(competence => codesProposes.includes(competence.code))
+      .map(competence => competence.id_competence)
+
+    // Conserve les choix manuels et ajoute les compétences proposées par l’IA.
+    form.competencesSelect = Array.from(
+      new Set([...form.competencesSelect, ...nouvellesSelections])
+    )
+  } catch (error) {
+    console.error('Erreur lors de la sélection des compétences par IA :', error)
+    if (error instanceof Error) {
+      alert('Impossible de sélectionner les compétences : ' + error.message)
+    } else {
+      alert('Impossible de sélectionner les compétences à cause d’une erreur inattendue.')
+    }
+  } finally {
+    chargementIA.value = false
+  }
+}
+
+// 6. Soumission du formulaire
 const enregistrerRealisation = async () => {
   erreursChamps.value = {}
 
@@ -178,6 +225,7 @@ const enregistrerRealisation = async () => {
   form.source = ''
   form.competencesSelect = []
   recherche.value = ''
+  afficherUniquementCochees.value = false
   blocSelectionne.value = ''
   categorieSelectionnee.value = ''
 }
@@ -202,31 +250,47 @@ const enregistrerRealisation = async () => {
 
           <div class="sc-cartes-choix sc-cartes-choix--compact" role="radiogroup" aria-label="Type de réalisation">
             <label class="sc-carte-choix" title="Stage, alternance, mission en entreprise">
-              <input type="radio" value="Professionnelle" v-model="form.type" />
-              <span class="sc-carte-choix__icone"><Icone nom="mallette" /></span>
+              <input type="radio" value="Professionnelle" v-model="form.type" required />
+              <span class="sc-carte-choix__icone">
+                <Icone nom="mallette" />
+              </span>
               <span class="sc-carte-choix__titre">Professionnelle</span>
-              <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
+              <span class="sc-carte-choix__coche">
+                <Icone nom="check" />
+              </span>
             </label>
 
             <label class="sc-carte-choix" title="Projet perso, cours, veille technologique">
-              <input type="radio" value="Personnelle" v-model="form.type" />
-              <span class="sc-carte-choix__icone"><Icone nom="utilisateur" /></span>
+              <input type="radio" value="Personnelle" v-model="form.type" required />
+              <span class="sc-carte-choix__icone">
+                <Icone nom="utilisateur" />
+              </span>
               <span class="sc-carte-choix__titre">Personnelle</span>
-              <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
+              <span class="sc-carte-choix__coche">
+                <Icone nom="check" />
+              </span>
             </label>
           </div>
           <p v-if="erreursChamps.type" class="sc-texte-2" role="alert">{{ erreursChamps.type }}</p>
 
           <div class="sc-champ">
             <label class="sc-label" for="nom">Nom de la réalisation</label>
-            <input id="nom" class="sc-input" type="text" v-model="form.nom" placeholder="Ex : Mise en place d'un serveur GLPI" />
+            <input id="nom" class="sc-input" type="text" v-model="form.nom"
+              placeholder="Ex : Mise en place d'un serveur GLPI" />
             <p v-if="erreursChamps.nom" class="sc-texte-2" role="alert">{{ erreursChamps.nom }}</p>
           </div>
 
           <div class="sc-champ">
             <label class="sc-label" for="description">Description</label>
-            <textarea id="description" class="sc-input" v-model="form.description" rows="3" placeholder="Contexte, objectif, outils utilisés, résultat obtenu…"></textarea>
+            <textarea id="description" class="sc-input" v-model="form.description" rows="3"
+              placeholder="Contexte, objectif, outils utilisés, résultat obtenu…" required></textarea>
             <p v-if="erreursChamps.description" class="sc-texte-2" role="alert">{{ erreursChamps.description }}</p>
+            <button v-if="form.description.length > 25" type="button" class="sc-btn sc-btn--contour"
+              :disabled="chargementIA" :aria-busy="chargementIA" @click="cocherCompetencesAvecIA">
+              <span v-if="chargementIA" class="sc-chargement" aria-hidden="true"></span>
+              <span v-if="chargementIA">Analyse en cours…</span>
+              <span v-else>Demander à l'IA de cocher les compétences</span>
+            </button>
           </div>
 
           <div class="sc-grille">
@@ -246,7 +310,8 @@ const enregistrerRealisation = async () => {
             <label class="sc-label" for="source">Source <span class="sc-label__note">optionnel</span></label>
             <div class="sc-input-icone">
               <Icone nom="lien" />
-              <input id="source" class="sc-input" type="text" v-model="form.source" placeholder="Lien, entreprise ou cours" />
+              <input id="source" class="sc-input" type="text" v-model="form.source"
+                placeholder="Lien, entreprise ou cours" />
             </div>
             <p v-if="erreursChamps.source" class="sc-texte-2" role="alert">{{ erreursChamps.source }}</p>
           </div>
@@ -254,20 +319,23 @@ const enregistrerRealisation = async () => {
 
         <!-- Colonne droite : les compétences, avec recherche et doubles filtres -->
         <section class="sc-form-colonne">
-          <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">02</span>Compétences mobilisées</h2>
+          <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">02</span>Compétences mobilisées
+          </h2>
 
-          <p v-if="erreursChamps.competencesSelect" class="sc-texte-2" role="alert">{{ erreursChamps.competencesSelect }}</p>
+          <p v-if="erreursChamps.competencesSelect" class="sc-texte-2" role="alert">{{ erreursChamps.competencesSelect
+          }}</p>
 
           <div class="sc-input-icone">
             <Icone nom="recherche" />
-            <input
-              class="sc-input"
-              type="search"
-              v-model="recherche"
-              placeholder="Rechercher (ex : web…)"
-              aria-label="Rechercher une compétence"
-            />
+            <input class="sc-input" type="search" v-model="recherche" placeholder="Rechercher (ex : web…)"
+              aria-label="Rechercher une compétence" />
           </div>
+
+          <label class="sc-choix">
+            <input type="checkbox" v-model="afficherUniquementCochees" />
+            <span>Afficher uniquement les compétences cochées</span>
+          </label>
+
 
           <div class="sc-grille">
             <select class="sc-input" v-model="blocSelectionne" aria-label="Filtrer par bloc">
@@ -308,7 +376,8 @@ const enregistrerRealisation = async () => {
       </div>
 
       <div class="sc-barre-actions">
-        <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
+        <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span
+            class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
         <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0">
           <Icone nom="check" />
           <span>Enregistrer<span class="sc-masque-mobile"> la réalisation</span></span>
