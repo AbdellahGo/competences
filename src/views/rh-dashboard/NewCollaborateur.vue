@@ -122,3 +122,94 @@ async function creerCollaborateur() {
     </form>
   </main>
 </template>
+
+<style scoped>
+main {
+  max-width: 780px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 36px/1.1 var(--sc-police-titre);
+  letter-spacing: -0.03em;
+}
+
+p {
+  color: var(--sc-gris);
+  font-size: 14px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--sc-5);
+  padding: var(--sc-5);
+  background: var(--sc-blanc);
+  border: 1px solid var(--sc-ligne);
+  border-radius: var(--sc-rayon-lg);
+}
+
+form div {
+  display: grid;
+  gap: var(--sc-2);
+  align-content: start;
+}
+
+label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+input {
+  height: 44px;
+  padding: 0 14px;
+  background: var(--sc-champ);
+  border: 1.5px solid var(--sc-ligne-forte);
+  border-radius: var(--sc-rayon);
+  color: var(--sc-encre);
+  font: 15px var(--sc-police);
+}
+
+input:focus {
+  outline: none;
+  background: var(--sc-blanc);
+  border-color: var(--sc-bleu);
+  box-shadow: 0 0 0 4px var(--sc-bleu-pale);
+}
+
+/* Messages et bouton : sur toute la largeur du formulaire */
+form p,
+button {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+form [role='alert'] {
+  color: var(--sc-rouge);
+}
+
+form [role='status'] {
+  color: var(--sc-vert);
+}
+
+button {
+  justify-self: start;
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--sc-rayon);
+  background: var(--sc-bleu);
+  color: white;
+  font: 600 14px var(--sc-police);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--sc-bleu-fonce);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+</style>
