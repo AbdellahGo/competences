@@ -3,7 +3,6 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { supabase } from '@/lib/supabase'
 
-import RhSideBar from '@/components/RhSideBar.vue'
 import RhNavBar from '@/components/RhNavBar.vue'
 
 import { folderIcon, usersIcon } from '@/assets/svg'
@@ -251,8 +250,6 @@ onUnmounted(() => {
 
 <template>
     <div class="rh-layout">
-
-        <RhSideBar />
 
         <main class="main-content">
 
@@ -634,19 +631,7 @@ onUnmounted(() => {
 
 <style scoped>
 .rh-layout {
-    display: flex;
-    min-height: 100vh;
-    background: #f3f6fb;
-    color: #233550;
-}
-
-.main-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.page-content {
-    padding: 30px;
+    color: var(--sc-encre);
 }
 
 .page-head,
@@ -677,13 +662,14 @@ onUnmounted(() => {
 }
 
 .page-head h1 {
-    font-size: 26px;
+    font: 700 36px/1.1 var(--sc-police-titre);
+    letter-spacing: -0.03em;
     margin: 0;
 }
 
 .page-head p,
 .profile-info p {
-    color: #8493a8;
+    color: var(--sc-gris);
     font-size: 13px;
     margin: 8px 0;
 }
@@ -695,12 +681,13 @@ onUnmounted(() => {
     align-items: center;
     gap: 8px;
     padding: 10px 15px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
+    border: 1.5px solid var(--sc-ligne-forte);
+    border-radius: var(--sc-rayon);
     background: white;
-    color: #475569;
+    color: var(--sc-encre);
     text-decoration: none;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .icon {
@@ -712,9 +699,9 @@ onUnmounted(() => {
 .profile-card,
 .card {
     background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 22px;
+    border: 1px solid var(--sc-ligne);
+    border-radius: var(--sc-rayon-lg);
+    padding: var(--sc-5);
 }
 
 .profile-card {
@@ -724,7 +711,7 @@ onUnmounted(() => {
 
 .profile-info h2 {
     margin: 0;
-    font-size: 20px;
+    font: 700 22px var(--sc-police-titre);
 }
 
 .avatar {
@@ -733,33 +720,33 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #eadcff;
-    color: #8055c9;
-    border-radius: 12px;
-    font-weight: bold;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu-fonce);
+    border-radius: 50%;
+    font: 600 14px var(--sc-police-code);
 }
 
 .badge {
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
     white-space: nowrap;
 }
 
 .realization-badge {
-    background: #e8edff;
-    color: #405cf5;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu);
 }
 
 .competence-badge {
-    background: #dff6ef;
-    color: #0d9488;
+    background: var(--sc-vert-pale);
+    color: var(--sc-vert);
 }
 
 .type-badge {
-    background: #f0e9ff;
-    color: #8055c9;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu-fonce);
 }
 
 /* Organisation du portfolio */
@@ -776,13 +763,13 @@ onUnmounted(() => {
 
 .card-header h2 {
     margin: 0;
-    font-size: 16px;
+    font: 700 18px var(--sc-police-titre);
 }
 
 .text-btn {
     background: transparent;
     border: none;
-    color: #405cf5;
+    color: var(--sc-bleu);
     font-size: 12px;
     cursor: pointer;
 }
@@ -790,10 +777,11 @@ onUnmounted(() => {
 /* Réalisations */
 
 .realization {
+    font-family: inherit;
     width: 100%;
     padding: 15px 0;
     border: none;
-    border-bottom: 1px solid #edf2f7;
+    border-bottom: 1px solid var(--sc-ligne);
     background: transparent;
     color: inherit;
     text-align: left;
@@ -805,7 +793,7 @@ onUnmounted(() => {
 }
 
 .realization:hover {
-    background: #f8fafc;
+    background: var(--sc-champ);
 }
 
 .realization-info {
@@ -818,8 +806,8 @@ onUnmounted(() => {
     justify-content: center;
     width: 38px;
     height: 38px;
-    background: #e8edff;
-    color: #405cf5;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu);
     border-radius: 10px;
     flex-shrink: 0;
 }
@@ -835,7 +823,7 @@ onUnmounted(() => {
 .realization p {
     margin: 5px 0 0;
     font-size: 12px;
-    color: #8493a8;
+    color: var(--sc-gris);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -848,7 +836,7 @@ onUnmounted(() => {
 
 .date {
     font-size: 11px;
-    color: #8493a8;
+    color: var(--sc-gris);
 }
 
 /* Compétences */
@@ -863,12 +851,12 @@ onUnmounted(() => {
 }
 
 .competence-header span {
-    color: #8493a8;
+    color: var(--sc-gris);
 }
 
 .progress-track {
     height: 7px;
-    background: #e9edf4;
+    background: var(--sc-ligne);
     border-radius: 10px;
     overflow: hidden;
 }
@@ -882,7 +870,7 @@ onUnmounted(() => {
 .competence small,
 .card-description {
     font-size: 11px;
-    color: #8493a8;
+    color: var(--sc-gris);
 }
 
 .competence small {
@@ -911,13 +899,13 @@ onUnmounted(() => {
 
 .skill-item {
     padding: 12px;
-    background: #f3f6fb;
+    background: var(--sc-champ);
     border-radius: 8px;
     font-size: 13px;
 }
 
 .skill-item strong {
-    color: #405cf5;
+    color: var(--sc-bleu);
     margin-right: 8px;
 }
 
@@ -926,12 +914,12 @@ onUnmounted(() => {
 .loading,
 .empty {
     text-align: center;
-    color: #8493a8;
+    color: var(--sc-gris);
     padding: 25px;
 }
 
 .error {
-    color: #dc2626;
+    color: var(--sc-rouge);
     padding: 20px;
 }
 
@@ -970,9 +958,10 @@ onUnmounted(() => {
     flex-direction: column;
 
     background: white;
-    color: #233550;
-    border-radius: 16px;
-    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+    color: var(--sc-encre);
+    border: 1.5px solid var(--sc-encre);
+    border-radius: var(--sc-rayon-lg);
+    box-shadow: 4px 4px 0 var(--sc-encre);
     overflow: hidden;
 }
 
@@ -985,7 +974,7 @@ onUnmounted(() => {
     gap: 15px;
 
     padding: 22px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--sc-ligne);
 }
 
 .modal-title {
@@ -997,21 +986,21 @@ onUnmounted(() => {
 
 .modal-title h2 {
     margin: 0;
-    font-size: 20px;
+    font: 700 22px var(--sc-police-titre);
     overflow-wrap: anywhere;
 }
 
 .modal-title p {
     margin: 5px 0 0;
     font-size: 13px;
-    color: #8493a8;
+    color: var(--sc-gris);
 }
 
 .modal-icon {
     width: 45px;
     height: 45px;
-    background: #e8edff;
-    color: #405cf5;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu);
     border-radius: 10px;
     flex-shrink: 0;
 
@@ -1022,8 +1011,8 @@ onUnmounted(() => {
 
 .close-btn {
     border: none;
-    background: #f3f6fb;
-    color: #64748b;
+    background: var(--sc-champ);
+    color: var(--sc-gris);
     border-radius: 8px;
     width: 34px;
     height: 34px;
@@ -1051,7 +1040,7 @@ onUnmounted(() => {
 .description {
     font-size: 14px;
     line-height: 1.7;
-    color: #475569;
+    color: var(--sc-encre);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -1066,7 +1055,7 @@ onUnmounted(() => {
 }
 
 .information-item {
-    background: #f3f6fb;
+    background: var(--sc-champ);
     padding: 14px;
     border-radius: 9px;
 }
@@ -1074,7 +1063,7 @@ onUnmounted(() => {
 .information-item span {
     display: block;
     font-size: 12px;
-    color: #8493a8;
+    color: var(--sc-gris);
     margin-bottom: 6px;
 }
 
@@ -1086,8 +1075,8 @@ onUnmounted(() => {
 /* Compétences */
 
 .skills-count {
-    background: #e8edff;
-    color: #405cf5;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu);
     padding: 4px 9px;
     margin-left: 6px;
     border-radius: 20px;
@@ -1105,18 +1094,18 @@ onUnmounted(() => {
     align-items: flex-start;
     gap: 12px;
     padding: 13px;
-    background: #f3f6fb;
+    background: var(--sc-champ);
     border-radius: 8px;
     font-size: 13px;
 }
 
 .modal-skill strong {
-    color: #405cf5;
+    color: var(--sc-bleu);
     flex-shrink: 0;
 }
 
 .empty-message {
-    color: #8493a8;
+    color: var(--sc-gris);
     font-size: 13px;
     text-align: center;
 }
@@ -1127,20 +1116,21 @@ onUnmounted(() => {
     display: flex;
     justify-content: flex-end;
     padding: 16px 22px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--sc-ligne);
 }
 
 .modal-close-btn {
     border: none;
-    background: #405cf5;
+    background: var(--sc-bleu);
     color: white;
-    border-radius: 8px;
-    padding: 10px 24px;
+    border-radius: var(--sc-rayon);
+    padding: 12px 24px;
+    font: 600 14px var(--sc-police);
     cursor: pointer;
 }
 
 .modal-close-btn:hover {
-    background: #3049d8;
+    background: var(--sc-bleu-fonce);
 }
 
 /* Animation */
