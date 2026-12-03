@@ -106,19 +106,16 @@ defineProps({
     box-shadow: 0 0 0 4px var(--sc-bleu-pale);
 }
 
-/* Bouton Notifications : bouton "contour" Socle avec une cloche dessinée en CSS */
+/* Bouton Notifications : cloche dessinée en CSS */
 .notification-btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--sc-2);
+    width: 40px;
     height: 40px;
-    padding: 0 14px 0 38px;
+    padding: 0;
     border: 1.5px solid var(--sc-ligne-forte);
     border-radius: var(--sc-rayon);
-    background: var(--sc-blanc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23161A33' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16V11a6 6 0 0 1 12 0v5l2 2H4z'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E") no-repeat 12px center / 18px;
-    color: var(--sc-encre);
-    font: 600 14px var(--sc-police);
-    white-space: nowrap;
+    background: var(--sc-blanc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23161A33' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16V11a6 6 0 0 1 12 0v5l2 2H4z'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E") no-repeat center / 18px;
     cursor: pointer;
     transition: border-color var(--sc-transition), background-color var(--sc-transition);
 }
@@ -137,10 +134,9 @@ defineProps({
     font: 600 13px var(--sc-police-code);
 }
 
-/* Téléphone : la recherche prend toute la largeur, le bouton garde sa cloche */
+/* Téléphone : la recherche prend toute la largeur */
 @media (max-width: 640px) {
     .navbar-actions { flex-basis: 100%; }
     .navbar-actions input[type="search"] { max-width: none; }
-    .notification-btn { width: 40px; padding: 0; font-size: 0; background-position: center; }
 }
 </style>

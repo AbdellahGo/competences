@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { supabase } from '../../lib/supabase'
 import Icone from '@/components/Icone.vue'
+import { realisationSchema } from '@/schemas/RealisationSchemas'
 
 // 2. États de la page
 const utilisateur = ref(null)
@@ -14,6 +15,9 @@ const listeCategories = ref([])
 const recherche = ref('')
 const blocSelectionne = ref('') // Niveau 1
 const categorieSelectionnee = ref('') // Niveau 2
+
+// Erreurs de validation Zod
+const erreursChamps = ref({})
 
 // 3. Modèle du formulaire
 const form = reactive({
@@ -52,17 +56,14 @@ onMounted(async () => {
 
 // --- GESTION DES LISTES DEROULANTES ---
 
-// Réinitialiser la catégorie si on change le bloc parent
 watch(blocSelectionne, () => {
   categorieSelectionnee.value = ''
 })
 
-// Liste des Blocs (Catégories racines)
 const listeBlocsPrincipaux = computed(() => {
   return listeCategories.value.filter(cat => cat.id_categorie1 === null)
 })
 
-// Liste des Catégories (Niveau 2), filtrée selon le bloc choisi
 const listeSousCategories = computed(() => {
   let sousCats = listeCategories.value.filter(cat => cat.id_categorie1 !== null)
   if (blocSelectionne.value !== '') {
@@ -73,7 +74,6 @@ const listeSousCategories = computed(() => {
 
 // 5. Filtrage final des compétences
 const competencesFiltrees = computed(() => {
-  // A. On enrichit la compétence avec sa catégorie et son bloc parent
   let resultat = listeCompetences.value.map(comp => {
     const sousCat = listeCategories.value.find(c => c.id_categorie === comp.id_categorie)
     const idBlocParent = (sousCat && sousCat.id_categorie1) ? sousCat.id_categorie1 : null
@@ -86,16 +86,12 @@ const competencesFiltrees = computed(() => {
     }
   })
 
-  // B. Filtre par Catégorie (Niveau 2)
   if (categorieSelectionnee.value !== '') {
     resultat = resultat.filter(comp => comp.id_categorie === categorieSelectionnee.value)
-  }
-  // C. Sinon, Filtre par Bloc (Niveau 1)
-  else if (blocSelectionne.value !== '') {
+  } else if (blocSelectionne.value !== '') {
     resultat = resultat.filter(comp => comp.id_bloc_parent === blocSelectionne.value)
   }
 
-  // D. Filtre par texte (Recherche)
   if (recherche.value !== '') {
     const terme = recherche.value.toLowerCase()
     resultat = resultat.filter(comp =>
@@ -105,34 +101,49 @@ const competencesFiltrees = computed(() => {
     )
   }
 
-  // E. TRI FINAL PAR CODE (Ordre croissant : 1.1.1, 1.1.2, 1.1.3...)
   resultat.sort((a, b) => {
-    if (!a.code) return 1; // Si pas de code, on met à la fin
-    if (!b.code) return -1;
-    // localeCompare avec { numeric: true } gère parfaitement les nombres dans les chaînes
-    return a.code.localeCompare(b.code, undefined, { numeric: true });
+    if (!a.code) return 1
+    if (!b.code) return -1
+    return a.code.localeCompare(b.code, undefined, { numeric: true })
   })
 
   return resultat
 })
 
-// 6. Soumission du formulaire
+// 6. Soumission du formulaire avec validation Zod
 const enregistrerRealisation = async () => {
-  if (form.competencesSelect.length === 0) {
-    alert("Erreur : Veuillez sélectionner au moins une compétence.")
+  erreursChamps.value = {}
+
+  const validation = realisationSchema.safeParse({
+    type: form.type,
+    nom: form.nom,
+    description: form.description,
+    date_debut: form.date_debut,
+    date_fin: form.date_fin,
+    source: form.source,
+    competencesSelect: form.competencesSelect
+  })
+
+  if (!validation.success) {
+    validation.error.issues.forEach((issue) => {
+      const champ = issue.path[0]
+      if (champ && !erreursChamps.value[champ]) {
+        erreursChamps.value[champ] = issue.message
+      }
+    })
     return
   }
 
-  // Insertion Situation
+  // Insertion Situation avec les données nettoyées par Zod
   const { data: situationData, error: sitError } = await supabase
     .from('situation')
     .insert([{
-      nom: form.nom,
-      description: form.description,
-      date_debut: form.date_debut,
-      date_fin: form.date_fin || null,
-      type: form.type,
-      source: form.source,
+      nom: validation.data.nom,
+      description: validation.data.description,
+      date_debut: validation.data.date_debut,
+      date_fin: validation.data.date_fin || null,
+      type: validation.data.type,
+      source: validation.data.source || '',
       id_utilisateur: utilisateur.value.id
     }]).select()
 
@@ -144,7 +155,7 @@ const enregistrerRealisation = async () => {
   const idSit = situationData[0].id_situation
 
   // Insertion Liaisons
-  const liaisons = form.competencesSelect.map(idComp => ({
+  const liaisons = validation.data.competencesSelect.map(idComp => ({
     id_situation: idSit,
     id_competence: idComp
   }))
@@ -182,7 +193,7 @@ const enregistrerRealisation = async () => {
       </div>
     </div>
 
-    <form v-if="utilisateur" class="sc-pile" @submit.prevent="enregistrerRealisation">
+    <form v-if="utilisateur" class="sc-pile" novalidate @submit.prevent="enregistrerRealisation">
       <div class="sc-carte sc-form-colonnes">
 
         <!-- Colonne gauche : la réalisation -->
@@ -191,38 +202,43 @@ const enregistrerRealisation = async () => {
 
           <div class="sc-cartes-choix sc-cartes-choix--compact" role="radiogroup" aria-label="Type de réalisation">
             <label class="sc-carte-choix" title="Stage, alternance, mission en entreprise">
-              <input type="radio" value="Professionnelle" v-model="form.type" required />
+              <input type="radio" value="Professionnelle" v-model="form.type" />
               <span class="sc-carte-choix__icone"><Icone nom="mallette" /></span>
               <span class="sc-carte-choix__titre">Professionnelle</span>
               <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
             </label>
 
             <label class="sc-carte-choix" title="Projet perso, cours, veille technologique">
-              <input type="radio" value="Personnelle" v-model="form.type" required />
+              <input type="radio" value="Personnelle" v-model="form.type" />
               <span class="sc-carte-choix__icone"><Icone nom="utilisateur" /></span>
               <span class="sc-carte-choix__titre">Personnelle</span>
               <span class="sc-carte-choix__coche"><Icone nom="check" /></span>
             </label>
           </div>
+          <p v-if="erreursChamps.type" class="sc-texte-2" role="alert">{{ erreursChamps.type }}</p>
 
           <div class="sc-champ">
             <label class="sc-label" for="nom">Nom de la réalisation</label>
-            <input id="nom" class="sc-input" type="text" v-model="form.nom" placeholder="Ex : Mise en place d'un serveur GLPI" required />
+            <input id="nom" class="sc-input" type="text" v-model="form.nom" placeholder="Ex : Mise en place d'un serveur GLPI" />
+            <p v-if="erreursChamps.nom" class="sc-texte-2" role="alert">{{ erreursChamps.nom }}</p>
           </div>
 
           <div class="sc-champ">
             <label class="sc-label" for="description">Description</label>
-            <textarea id="description" class="sc-input" v-model="form.description" rows="3" placeholder="Contexte, objectif, outils utilisés, résultat obtenu…" required></textarea>
+            <textarea id="description" class="sc-input" v-model="form.description" rows="3" placeholder="Contexte, objectif, outils utilisés, résultat obtenu…"></textarea>
+            <p v-if="erreursChamps.description" class="sc-texte-2" role="alert">{{ erreursChamps.description }}</p>
           </div>
 
           <div class="sc-grille">
             <div class="sc-champ">
               <label class="sc-label" for="date-debut">Début</label>
-              <input id="date-debut" class="sc-input" type="date" v-model="form.date_debut" required />
+              <input id="date-debut" class="sc-input" type="date" v-model="form.date_debut" />
+              <p v-if="erreursChamps.date_debut" class="sc-texte-2" role="alert">{{ erreursChamps.date_debut }}</p>
             </div>
             <div class="sc-champ">
               <label class="sc-label" for="date-fin">Fin <span class="sc-label__note">optionnel</span></label>
               <input id="date-fin" class="sc-input" type="date" v-model="form.date_fin" />
+              <p v-if="erreursChamps.date_fin" class="sc-texte-2" role="alert">{{ erreursChamps.date_fin }}</p>
             </div>
           </div>
 
@@ -232,12 +248,15 @@ const enregistrerRealisation = async () => {
               <Icone nom="lien" />
               <input id="source" class="sc-input" type="text" v-model="form.source" placeholder="Lien, entreprise ou cours" />
             </div>
+            <p v-if="erreursChamps.source" class="sc-texte-2" role="alert">{{ erreursChamps.source }}</p>
           </div>
         </section>
 
         <!-- Colonne droite : les compétences, avec recherche et doubles filtres -->
         <section class="sc-form-colonne">
           <h2 class="sc-h3 sc-form-colonne__titre"><span class="sc-form-colonne__num">02</span>Compétences mobilisées</h2>
+
+          <p v-if="erreursChamps.competencesSelect" class="sc-texte-2" role="alert">{{ erreursChamps.competencesSelect }}</p>
 
           <div class="sc-input-icone">
             <Icone nom="recherche" />
@@ -266,7 +285,6 @@ const enregistrerRealisation = async () => {
             </select>
           </div>
 
-          <!-- Liste des compétences : elle défile à l'intérieur de la colonne -->
           <div class="sc-defilement">
             <p v-if="listeCompetences.length === 0" class="sc-defilement__vide">
               Chargement ou base de données vide…
@@ -289,7 +307,6 @@ const enregistrerRealisation = async () => {
 
       </div>
 
-      <!-- Barre d'envoi (reste visible en bas de l'écran si la page défile) -->
       <div class="sc-barre-actions">
         <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
         <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0">

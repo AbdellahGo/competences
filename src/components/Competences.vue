@@ -75,9 +75,9 @@ const blocsAffiches = computed (() => {
 const suggestionsCompetences = computed (() => {
     if (!competenceSelectionne.value) return []
 
-    const recherche = competenceSelectionne.value.toLowerCase()
+    const recherche = normaliser(competenceSelectionne.value)
     return listeCompetences.value.filter(comp =>
-        comp.nom.toLowerCase().includes(recherche)
+        normaliser(comp.nom).includes(recherche)
     )
 })
 
@@ -123,6 +123,15 @@ function resetCompS() {
     categorieSelectionne.value = ""
     competenceSelectionne.value = ""
     categoriesOuvertes.value = []
+}
+
+// Fonction qui permet de faire correspondre les normes d'encodages, faisant fonctionner la recherche quand il y a un accent dans la compétence
+function normaliser(string) {
+    return string
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Observateurs d'évènements

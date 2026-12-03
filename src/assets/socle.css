@@ -682,6 +682,15 @@ textarea.sc-input { height: auto; min-height: 120px; padding: 12px 14px; line-he
 .sc-menu-plus__lien:hover { color: var(--sc-encre); background: var(--sc-champ); }
 .sc-menu-plus__lien.est-actif { background: var(--sc-citron); }
 
+/* Sous-menu d'un lien : même panneau que « Plus », centré sous le lien, ouvert au survol */
+.sc-nav__entree { position: relative; display: flex; }
+.sc-nav__fleche { margin-left: 4px; transform: rotate(90deg); transition: transform var(--sc-transition); }
+.sc-nav__sous-menu { display: none; top: 100%; left: 50%; right: auto; transform: translateX(-50%); }
+.sc-nav__entree:hover .sc-nav__sous-menu,
+.sc-nav__entree:has(:focus-visible) .sc-nav__sous-menu { display: grid; }
+.sc-nav__entree:hover .sc-nav__fleche,
+.sc-nav__entree:has(:focus-visible) .sc-nav__fleche { transform: rotate(-90deg); }
+
 /* Voile derrière le panneau : un clic à côté le ferme */
 .sc-voile { position: fixed; inset: 0; z-index: 90; }
 
@@ -714,7 +723,7 @@ textarea.sc-input { height: auto; min-height: 120px; padding: 12px 14px; line-he
   .sc-nav__lien.est-actif .sc-nav__icone { color: var(--sc-citron); }
 
   /* « Plus » devient un onglet comme les autres... */
-  .sc-nav__plus-cadre { display: contents; }
+  .sc-nav__plus-cadre, .sc-nav__entree { display: contents; }
   /* ... et son panneau une feuille qui monte au-dessus de la barre d'onglets */
   .sc-menu-plus {
     position: fixed; top: auto; left: var(--sc-2); right: var(--sc-2);
