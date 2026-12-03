@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 
-import RhSideBar from '@/components/RhSideBar.vue'
 import RhNavBar from '@/components/RhNavBar.vue'
 
 // États de la page
@@ -185,8 +184,6 @@ onMounted(() => {
 
 <template>
     <div class="rh-layout">
-
-        <RhSideBar />
 
         <main class="main-content">
 
@@ -390,30 +387,19 @@ onMounted(() => {
 
 <style scoped>
 .rh-layout {
-    display: flex;
-    min-height: 100vh;
-    background: #f3f6fb;
-    color: #233550;
-}
-
-.main-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.page-content {
-    padding: 30px;
+    color: var(--sc-encre);
 }
 
 /* En-tête */
 
 .page-head h1 {
-    font-size: 26px;
+    font: 700 36px/1.1 var(--sc-police-titre);
+    letter-spacing: -0.03em;
     margin: 0;
 }
 
 .page-head p {
-    color: #94a3b8;
+    color: var(--sc-gris);
     font-size: 14px;
 }
 
@@ -421,10 +407,10 @@ onMounted(() => {
 
 .table-card {
     background: white;
-    padding: 22px;
-    margin-top: 25px;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
+    padding: var(--sc-5);
+    margin-top: var(--sc-5);
+    border: 1px solid var(--sc-ligne);
+    border-radius: var(--sc-rayon-lg);
 }
 
 /* Recherche et filtres */
@@ -448,22 +434,26 @@ onMounted(() => {
 select,
 button,
 .portfolio-btn {
-    padding: 10px 12px;
-    border: 1px solid #dfe7f1;
-    border-radius: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid var(--sc-ligne-forte);
+    border-radius: var(--sc-rayon);
     background: white;
-    color: #475569;
+    color: var(--sc-encre);
+    font: 14px var(--sc-police);
 }
 
 .toolbar input {
     width: 320px;
     max-width: 100%;
-    background: #f8fafc;
+    background: var(--sc-champ);
 }
 
 .toolbar input:focus,
 select:focus {
-    outline: 1px solid #6366f1;
+    outline: none;
+    border-color: var(--sc-bleu);
+    box-shadow: 0 0 0 4px var(--sc-bleu-pale);
 }
 
 /* Tableau */
@@ -471,28 +461,29 @@ select:focus {
 .table-wrapper {
     overflow-x: auto;
     margin-top: 20px;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
+    border: 1px solid var(--sc-ligne);
+    border-radius: var(--sc-rayon);
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 th {
-    background: #f4f7fb;
-    color: #94a3b8;
-    font-size: 11px;
+    color: var(--sc-gris);
+    font: 500 11.5px var(--sc-police-code);
+    letter-spacing: .07em;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
 th,
 td {
-    padding: 18px 14px;
-    border-bottom: 1px solid #edf2f7;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--sc-ligne);
 }
 
 tbody tr:last-child td {
@@ -500,7 +491,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-    background: #f8fafc;
+    background: var(--sc-champ);
 }
 
 /* Collaborateurs */
@@ -517,16 +508,17 @@ tbody tr:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
-    font-weight: bold;
+    border-radius: 50%;
+    font: 600 13px var(--sc-police-code);
     flex-shrink: 0;
 }
 
 .competence-badge {
-    background: #dff6ef;
-    color: #0d9488;
-    padding: 6px 10px;
-    border-radius: 20px;
+    background: var(--sc-vert-pale);
+    color: var(--sc-vert);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
@@ -538,20 +530,20 @@ tbody tr:hover {
     gap: 6px;
     text-decoration: none;
     white-space: nowrap;
-    font-size: 12px;
+    font-weight: 600;
 }
 
 .portfolio-btn:hover {
-    background: #eef2ff;
-    color: #4f46e5;
+    background: var(--sc-bleu-pale);
+    color: var(--sc-bleu-fonce);
 }
 
 /* Pagination */
 
 .table-footer {
     margin-top: 18px;
-    font-size: 12px;
-    color: #94a3b8;
+    font-size: 13px;
+    color: var(--sc-gris);
 }
 
 button {
@@ -559,7 +551,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-    background: #f1f5f9;
+    background: var(--sc-champ);
 }
 
 button:disabled {
@@ -572,12 +564,12 @@ button:disabled {
 .empty,
 .loading {
     text-align: center;
-    color: #94a3b8;
+    color: var(--sc-gris);
     padding: 25px;
 }
 
 .error {
-    color: #dc2626;
+    color: var(--sc-rouge);
     padding: 15px;
 }
 </style>
