@@ -35,6 +35,7 @@ onMounted(async () => {
     const { data: catData, error : catError } = await supabase
         .from('categorie')
         .select('*')
+        .order('code')
     if (!catError) listeCategories.value = catData
 
 })
