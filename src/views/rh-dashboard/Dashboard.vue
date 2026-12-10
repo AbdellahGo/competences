@@ -4,37 +4,6 @@ import { supabase } from '@/lib/supabase'
 import Icone from '@/components/Icone.vue'
 import RhNavBar from '@/components/RhNavBar.vue'
 
-// icon = nom d'une icône du sprite Socle (voir components/IconesSprite.vue)
-const statsCardsData = ref([
-    {
-        title: 'Collaborateurs',
-        icon: 'utilisateurs',
-        stat: '...',
-        subtitle: 'Profils enregistrés',
-    },
-    {
-        title: 'Réalisations',
-        icon: 'dossier',
-        stat: '...',
-        subtitle: 'Toutes les réalisations',
-    },
-    {
-        title: 'Compétences mobilisées',
-        icon: 'medaille',
-        stat: '...',
-        subtitle: 'Compétences distinctes',
-    },
-    {
-        title: 'Compétences attendues',
-        icon: 'cible',
-        stat: '...',
-        subtitle: "Référentiel d'attentes",
-    }
-])
-
-const statsBars = ref([])
-
-// Couleurs de la charte Socle (variables définies dans assets/socle.css)
 const colors = [
     'var(--sc-bleu)',
     'var(--sc-encre-2)',
@@ -43,75 +12,162 @@ const colors = [
     'var(--sc-gris)'
 ]
 
-const collaborators = ref([])
+const fetchAllRows = async (buildQuery) => {
+    const pageSize = 1000
+    let from = 0
+    const rows = []
+
+    while (true) {
+        const { data, error } = await buildQuery().range(from, from + pageSize - 1)
+        if (error) throw error
+        if (!data || data.length === 0) break
+        rows.push(...data)
+        if (data.length < pageSize) break
+        from += pageSize
+    }
+
+    return rows
+}
 
 const getCollaboratorsCount = async () => {
+    const card = statsCardsData.value[0]
+    card.loading = true
+    card.error = ''
+
     const { data, error } = await supabase.rpc('get_collaborators_count')
 
     if (error) {
-        console.error(error.message)
+        card.stat = 'Indisponible'
+        card.error = error.message
+        card.loading = false
         return
     }
-    statsCardsData.value[0].stat = data
+
+    card.stat = data ?? 0
+    card.loading = false
 }
 
 const getRealizationsCount = async () => {
+    const card = statsCardsData.value[1]
+    card.loading = true
+    card.error = ''
+
     const { count, error } = await supabase
         .from('situation')
         .select('*', { count: 'exact', head: true })
 
     if (error) {
-        console.error(error.message)
+        card.stat = 'Indisponible'
+        card.error = error.message
+        card.loading = false
         return
     }
 
-    statsCardsData.value[1].stat = count
+    card.stat = count ?? 0
+    card.loading = false
 }
 
 const getCompetencesMobiliseesCount = async () => {
-    const { data, error } = await supabase
-        .from('valider')
-        .select('id_competence')
+    const card = statsCardsData.value[2]
+    card.loading = true
+    card.error = ''
 
-    if (error) {
-        console.error(error.message)
-        return
+    try {
+        const rows = await fetchAllRows(() =>
+            supabase.from('valider').select('id_competence')
+        )
+        const competences = new Set(rows.map(item => item.id_competence))
+        card.stat = competences.size
+    } catch (err) {
+        card.stat = 'Indisponible'
+        card.error = err?.message || 'Erreur lors du calcul.'
+    } finally {
+        card.loading = false
     }
-
-    const competences = new Set(
-        data.map(item => item.id_competence)
-    )
-
-    statsCardsData.value[2].stat = competences.size
 }
 
 const getCompetencesAttenduesCount = async () => {
+    const card = statsCardsData.value[3]
+    card.loading = true
+    card.error = ''
+
     const { count, error } = await supabase
         .from('competence')
         .select('*', { count: 'exact', head: true })
 
     if (error) {
-        console.error(error.message)
+        card.stat = 'Indisponible'
+        card.error = error.message
+        card.loading = false
         return
     }
 
-    statsCardsData.value[3].stat = count
+    card.stat = count ?? 0
+    card.loading = false
 }
 
+const statsCardsData = ref([
+    {
+        title: 'Collaborateurs',
+        icon: 'utilisateurs',
+        stat: '…',
+        subtitle: 'Profils enregistrés',
+        loading: true,
+        error: '',
+        retry: getCollaboratorsCount
+    },
+    {
+        title: 'Réalisations',
+        icon: 'dossier',
+        stat: '…',
+        subtitle: 'Toutes les réalisations',
+        loading: true,
+        error: '',
+        retry: getRealizationsCount
+    },
+    {
+        title: 'Compétences mobilisées',
+        icon: 'medaille',
+        stat: '…',
+        subtitle: 'Compétences distinctes',
+        loading: true,
+        error: '',
+        retry: getCompetencesMobiliseesCount
+    },
+    {
+        title: 'Compétences attendues',
+        icon: 'cible',
+        stat: '…',
+        subtitle: "Référentiel d'attentes",
+        loading: true,
+        error: '',
+        retry: getCompetencesAttenduesCount
+    }
+])
+
+const statsBars = ref([])
+const loadingBars = ref(true)
+const errorBars = ref('')
+
 const getStatsBars = async () => {
-    const { data, error } = await supabase
-        .rpc('get_competences_stats')
+    loadingBars.value = true
+    errorBars.value = ''
+
+    const { data, error } = await supabase.rpc('get_competences_stats')
 
     if (error) {
-        console.error(error.message)
+        statsBars.value = []
+        errorBars.value = 'Statistiques indisponibles : ' + error.message
+        loadingBars.value = false
         return
     }
 
-    statsBars.value = data.map((item, index) => ({
+    statsBars.value = (data || []).map((item, index) => ({
         title: item.title,
         amount: Number(item.amount),
         color: colors[index % colors.length]
     }))
+    loadingBars.value = false
 }
 
 const maxAmount = computed(() => {
@@ -121,19 +177,8 @@ const maxAmount = computed(() => {
     )
 })
 
-// :::::::::::::::::::::::::::::::::::::::::::
-// Par exemple :
-// Identifiant	   |    Nom affiché	    |  Initiales
-// -----------------------------------------------
-// sophie.martin   |	Sophie Martin	|   SM
-// -----------------------------------------------
-// thomas_bernard  |	Thomas Bernard	|   TB
-// -----------------------------------------------
-// julie-petit	   |    Julie Petit	    |   JP 
-// -----------------------------------------------
-// :::::::::::::::::::::::::::::::::::::::::::
 const formatName = (name) => {
-    return name
+    return String(name || '')
         .replace(/[._-]/g, ' ')
         .split(' ')
         .filter(Boolean)
@@ -152,11 +197,10 @@ const getInitials = (name) => {
         .map(word => word.charAt(0).toUpperCase())
         .join('')
 }
-// Cette fonction calcule le nombre de périodes complètes de 24 heures écoulées depuis la dernière connexion.
+
 const getDaysSince = (date) => {
     const now = new Date()
     const lastActivity = new Date(date)
-
     const difference = now - lastActivity
 
     return Math.max(
@@ -165,16 +209,24 @@ const getDaysSince = (date) => {
     )
 }
 
+const collaborators = ref([])
+const loadingCollaborators = ref(true)
+const errorCollaborators = ref('')
+
 const getActiveCollaborators = async () => {
-    const { data, error } = await supabase
-        .rpc('get_active_collaborators')
+    loadingCollaborators.value = true
+    errorCollaborators.value = ''
+
+    const { data, error } = await supabase.rpc('get_active_collaborators')
 
     if (error) {
-        console.error(error.message)
+        collaborators.value = []
+        errorCollaborators.value = 'Liste des collaborateurs indisponible : ' + error.message
+        loadingCollaborators.value = false
         return
     }
 
-    collaborators.value = data.map((item, index) => {
+    collaborators.value = (data || []).map((item, index) => {
         const name = formatName(item.name)
 
         return {
@@ -186,7 +238,9 @@ const getActiveCollaborators = async () => {
             color: colors[index % colors.length]
         }
     })
+    loadingCollaborators.value = false
 }
+
 onMounted(async () => {
     await Promise.all([
         getCollaboratorsCount(),
@@ -201,13 +255,11 @@ onMounted(async () => {
 
 <template>
     <div>
-        <!-- Composants d'Abdellah (barre latérale et barre du haut RH) -->
         <RhNavBar/>
 
         <!-- En-tête -->
         <div class="sc-entete-page">
             <div>
-                <!-- Le fil d'Ariane est affiché par RhNavBar juste au-dessus -->
                 <h1 class="sc-h1">Tableau de bord RH</h1>
                 <p class="sc-texte-2">
                     Vue d'ensemble des collaborateurs et des compétences de l'organisation.
@@ -224,13 +276,23 @@ onMounted(async () => {
 
             <!-- Cartes statistiques -->
             <div class="sc-grille">
-                <article v-for="{ title, icon, subtitle, stat } in statsCardsData" :key="title" class="sc-stat">
+                <article v-for="card in statsCardsData" :key="card.title" class="sc-stat">
                     <div class="sc-stat__haut">
-                        {{ title }}
-                        <span class="sc-stat__icone"><Icone :nom="icon" /></span>
+                        {{ card.title }}
+                        <span class="sc-stat__icone"><Icone :nom="card.icon" /></span>
                     </div>
-                    <div class="sc-stat__chiffre">{{ stat }}</div>
-                    <div class="sc-stat__pied">{{ subtitle }}</div>
+                    <div class="sc-stat__chiffre">
+                        {{ card.loading ? '…' : card.stat }}
+                    </div>
+                    <div class="sc-stat__pied">
+                        <template v-if="card.error">
+                            <span>Indisponible ({{ card.error }})</span>
+                            <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="card.retry()">
+                                Réessayer
+                            </button>
+                        </template>
+                        <template v-else>{{ card.subtitle }}</template>
+                    </div>
                 </article>
             </div>
 
@@ -246,7 +308,21 @@ onMounted(async () => {
                         <span class="sc-tag">Vue globale</span>
                     </div>
 
-                    <div v-if="statsBars.length > 0" class="barres">
+                    <p v-if="loadingBars" class="sc-texte-2">Chargement des statistiques…</p>
+
+                    <div v-else-if="errorBars" class="sc-alerte sc-alerte--erreur" role="alert">
+                        <Icone nom="erreur" />
+                        <div class="sc-pile">
+                            <span>{{ errorBars }}</span>
+                            <div>
+                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="getStatsBars">
+                                    Réessayer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else-if="statsBars.length > 0" class="barres">
                         <div v-for="{ title, color, amount } in statsBars" :key="title" class="barre">
                             <span class="barre__valeur">{{ amount }}</span>
                             <div class="barre__piste">
@@ -278,7 +354,21 @@ onMounted(async () => {
                         </RouterLink>
                     </div>
 
-                    <ul v-if="collaborators.length > 0" class="sc-liste">
+                    <p v-if="loadingCollaborators" class="sc-texte-2">Chargement des collaborateurs…</p>
+
+                    <div v-else-if="errorCollaborators" class="sc-alerte sc-alerte--erreur" role="alert">
+                        <Icone nom="erreur" />
+                        <div class="sc-pile">
+                            <span>{{ errorCollaborators }}</span>
+                            <div>
+                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="getActiveCollaborators">
+                                    Réessayer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul v-else-if="collaborators.length > 0" class="sc-liste">
                         <li v-for="collaborator in collaborators" :key="collaborator.id" class="collaborateur">
                             <span class="sc-avatar" :style="{ backgroundColor: collaborator.color }">
                                 {{ collaborator.initials }}
