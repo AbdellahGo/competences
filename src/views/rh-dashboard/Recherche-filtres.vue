@@ -2,7 +2,7 @@
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Partie import
 
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { getCollaborateurs } from '@/services/rhService'
 
@@ -12,6 +12,9 @@ const listeCompetences = ref([])
 const listeCollab = ref([])
 const mailSelectionne = ref('')
 const competenceSelectionne = ref('')
+const listeCategories = ref([])
+const blocSelectionne = ref('')
+const categorieSelectionne = ref('')
 const sensSort = ref(1)
 const sortColonne = ref('nom')
 const chargement = ref(true)
@@ -22,15 +25,22 @@ const messageErreur = ref('')
 onMounted(async () => {
     try {
         // Ici, on récupère les données des tables collaborateur et compétence
-        const [compRes, collabData] = await Promise.all([ supabase
+        const [compRes, catRes, collabData] = await Promise.all([
+            supabase
             .from('competence')
-            .select('id_competence, code, nom')
+            .select('id_competence, code, nom, id_categorie')
+            .order('code'),
+            supabase
+            .from('categorie')
+            .select('id_categorie, code, nom, id_categorie1')
             .order('code'),
             getCollaborateurs()
         ])
         if (compRes.error) throw compRes.error
+        if (catRes.error) throw catRes.error
 
         listeCompetences.value = compRes.data
+        listeCategories.value = catRes.data
 
         // Ici, on vient transformer les données du tableau en objets utilisables dans la partie vue ou dans d'autres fonctions
         listeCollab.value = collabData.map(c => {
@@ -59,16 +69,18 @@ const suggestionsCompetences = computed(() => {
     if (listeCompetences.value.some(comp => comp.nom === competenceSelectionne.value)) return []
 
     const recherche = normaliser(competenceSelectionne.value)
-    return listeCompetences.value.filter(comp => normaliser(comp.nom).includes(recherche))
+    return competencesDuPerimetre.value.filter(comp => normaliser(comp.nom).includes(recherche))
 })
 
 // Ids des compétences qui correspondent au texte tapé (marche avec un texte partiel ou une compétence choisie)
 const idsCompetencesRecherchees = computed(() => {
-    if (!competenceSelectionne.value) return null
+    // Aucun filtre lié aux compétences : on ne filtre pas
+    if (!blocSelectionne.value && !categorieSelectionne.value && !competenceSelectionne.value) return null
+
     const recherche = normaliser(competenceSelectionne.value)
     return new Set(
-        listeCompetences.value
-            .filter(c => normaliser(c.nom).includes(recherche))
+        competencesDuPerimetre.value
+            .filter(c => !recherche || normaliser(c.nom).includes(recherche))
             .map(c => c.id_competence)
     )
 })
@@ -95,12 +107,36 @@ const collabSort = computed(() => {
     })
 })
 
-const filtreActif = computed(() => mailSelectionne.value || competenceSelectionne.value)
+const filtreActif = computed(() =>
+    mailSelectionne.value || blocSelectionne.value || categorieSelectionne.value || competenceSelectionne.value
+)
+
+// Les blocs : lignes de categorie sans parent
+const listeBlocs = computed(() => listeCategories.value.filter(c => c.id_categorie1 === null))
+
+// Les catégories : toutes si aucun bloc choisi, sinon seulement celles du bloc
+const sousCategories = computed(() => listeCategories.value.filter(c =>
+    c.id_categorie1 !== null &&
+    (!blocSelectionne.value || c.id_categorie1 === blocSelectionne.value)
+))
+
+// Permet de retrouver le bloc d'une catégorie : { id_categorie: id_bloc }
+const blocDeCategorie = computed(() =>
+    Object.fromEntries(listeCategories.value.map(c => [c.id_categorie, c.id_categorie1]))
+)
+
+// Compétences qui correspondent au bloc / à la catégorie choisis
+const competencesDuPerimetre = computed(() => listeCompetences.value.filter(comp => {
+    if (categorieSelectionne.value) return comp.id_categorie === categorieSelectionne.value
+    if (blocSelectionne.value) return blocDeCategorie.value[comp.id_categorie] === blocSelectionne.value
+    return true
+}))
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// Fonctions utiles
 
 function choisirCompetence(comp) {
     competenceSelectionne.value = comp.nom
+    categorieSelectionne.value = comp.id_categorie
 }
 
 // Compétences du collaborateur qui correspondent à la recherche (pour afficher les badges)
@@ -120,6 +156,8 @@ function normaliser(string) {
 
 function resetCompS() {
     mailSelectionne.value = ""
+    blocSelectionne.value = ""
+    categorieSelectionne.value = ""
     competenceSelectionne.value = ""
 }
 
@@ -131,6 +169,13 @@ function sortCollab(nom_colonne) {
         sensSort.value = sensSort.value * -1
     }
 }
+
+//////////////////////////////////////////////////////////////////////////////////////////////////// Observateurs d'évènements
+
+watch(blocSelectionne, () => {
+    categorieSelectionne.value = ""
+    competenceSelectionne.value = ""
+})
 
 </script>
 
@@ -164,6 +209,28 @@ function sortCollab(nom_colonne) {
                     <Icone nom="recherche" />
                     <input class="sc-input" id="RechercheMail" type="text" v-model="mailSelectionne" placeholder="Entrez une adresse mail" autocomplete="off">
                 </div>
+            </div>
+
+            <!-- Bloc -->
+            <div class="sc-champ">
+                <label class="sc-label" for="RechercheBloc">Bloc</label>
+                <select class="sc-input" id="RechercheBloc" v-model="blocSelectionne">
+                    <option value="">Tous les blocs</option>
+                    <option v-for="bloc in listeBlocs" :key="bloc.id_categorie" :value="bloc.id_categorie">
+                        {{ bloc.code }} - {{ bloc.nom }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- Catégorie -->
+            <div class="sc-champ">
+                <label class="sc-label" for="RechercheCate">Catégorie</label>
+                <select class="sc-input" id="RechercheCate" v-model="categorieSelectionne">
+                    <option value="">Toutes les catégories</option>
+                    <option v-for="cat in sousCategories" :key="cat.id_categorie" :value="cat.id_categorie">
+                        {{ cat.code }} - {{ cat.nom }}
+                    </option>
+                </select>
             </div>
 
             <!-- Recherche par compétence (menu déroulant inchangé) -->
@@ -208,7 +275,7 @@ function sortCollab(nom_colonne) {
                             </button>
                         </th>
                         <th>E-mail</th>
-                        <th v-if="competenceSelectionne">Compétences correspondantes</th>
+                        <th v-if="idsCompetencesRecherchees">Compétences correspondantes</th>
                         <th class="sc-tableau__col-nombre" :aria-sort="sortColonne === 'nbCompetences' ? (sensSort === 1 ? 'ascending' : 'descending') : 'none'">
                             <button type="button" class="sc-tableau__tri" :class="{ 'est-actif': sortColonne === 'nbCompetences' }" @click="sortCollab('nbCompetences')">
                                 Compétences validées
@@ -222,7 +289,7 @@ function sortCollab(nom_colonne) {
                     <tr v-for="collab in collabSort" :key="collab.id">
                         <td>{{ collab.nom }}</td>
                         <td>{{ collab.email }}</td>
-                        <td v-if="competenceSelectionne">
+                        <td v-if="idsCompetencesRecherchees">
                             <span v-for="comp in competencesCorrespondantes(collab)" :key="comp.id_competence"
                                   class="sc-comp" :class="'sc-comp--b' + String(comp.code).charAt(0)" :title="comp.nom">
                                 {{ comp.code }}
