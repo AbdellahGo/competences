@@ -112,6 +112,7 @@ const getCompetencesAttenduesCount = async () => {
     const { count, error } = await supabase
         .from('competence')
         .select('*', { count: 'exact', head: true })
+        .eq('attendue', true)
 
     if (error) {
         card.stat = 'Indisponible'
