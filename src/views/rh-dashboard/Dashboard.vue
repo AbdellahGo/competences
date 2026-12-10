@@ -89,6 +89,7 @@ const getCompetencesAttenduesCount = async () => {
     const { count, error } = await supabase
         .from('competence')
         .select('*', { count: 'exact', head: true })
+        .eq('attendue', true)
 
     if (error) {
         console.error(error.message)
