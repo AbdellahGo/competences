@@ -20,6 +20,24 @@ const canvasLine = ref(null)
 let pieInstance = null
 let lineInstance = null
 
+const traduireErreur = (err) => {
+  const msg = String(err?.message || err || '').toLowerCase()
+
+  if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+    return 'échec de connexion au serveur.'
+  }
+  if (msg.includes('jwt') || msg.includes('session') || msg.includes('not authenticated')) {
+    return 'session expirée ou non authentifiée.'
+  }
+  if (msg.includes('permission denied') || msg.includes('row-level security') || msg.includes('401') || msg.includes('403')) {
+    return 'accès refusé aux données.'
+  }
+  if (msg.includes('timeout')) {
+    return 'délai de réponse dépassé.'
+  }
+  return 'service temporairement indisponible.'
+}
+
 const fetchAllRows = async (buildQuery) => {
   const pageSize = 1000
   let from = 0
@@ -132,7 +150,7 @@ const chargerTableauDeBord = async () => {
   } catch (err) {
     nbCompetences.value = null
     erreurReferentiel.value =
-      'Impossible de charger le référentiel des compétences : ' + (err?.message || 'erreur réseau.')
+      'Impossible de charger le référentiel des compétences : ' + traduireErreur(err)
   } finally {
     chargementReferentiel.value = false
   }
@@ -144,7 +162,7 @@ const chargerTableauDeBord = async () => {
 
     const userId = authData?.user?.id
     if (!userId) {
-      throw new Error('Session utilisateur introuvable.')
+      throw new Error('session introuvable')
     }
 
     const mesSituations = await fetchAllRows(() =>
@@ -233,7 +251,7 @@ const chargerTableauDeBord = async () => {
     competencesCamembert.value = []
     evolutionTemporelle.value = []
     erreurProgression.value =
-      'Impossible de charger vos statistiques de progression : ' + (err?.message || 'erreur réseau.')
+      'Impossible de charger vos statistiques de progression : ' + traduireErreur(err)
   } finally {
     chargementProgression.value = false
   }

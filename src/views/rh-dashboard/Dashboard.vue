@@ -12,6 +12,24 @@ const colors = [
     'var(--sc-gris)'
 ]
 
+const traduireErreur = (err) => {
+    const msg = String(err?.message || err || '').toLowerCase()
+
+    if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+        return 'échec de connexion au serveur.'
+    }
+    if (msg.includes('jwt') || msg.includes('session') || msg.includes('not authenticated')) {
+        return 'session expirée ou non authentifiée.'
+    }
+    if (msg.includes('permission denied') || msg.includes('row-level security') || msg.includes('401') || msg.includes('403')) {
+        return 'accès refusé aux données.'
+    }
+    if (msg.includes('timeout')) {
+        return 'délai de réponse dépassé.'
+    }
+    return 'service temporairement indisponible.'
+}
+
 const fetchAllRows = async (buildQuery) => {
     const pageSize = 1000
     let from = 0
@@ -38,7 +56,7 @@ const getCollaboratorsCount = async () => {
 
     if (error) {
         card.stat = 'Indisponible'
-        card.error = error.message
+        card.error = traduireErreur(error)
         card.loading = false
         return
     }
@@ -58,7 +76,7 @@ const getRealizationsCount = async () => {
 
     if (error) {
         card.stat = 'Indisponible'
-        card.error = error.message
+        card.error = traduireErreur(error)
         card.loading = false
         return
     }
@@ -80,7 +98,7 @@ const getCompetencesMobiliseesCount = async () => {
         card.stat = competences.size
     } catch (err) {
         card.stat = 'Indisponible'
-        card.error = err?.message || 'Erreur lors du calcul.'
+        card.error = traduireErreur(err)
     } finally {
         card.loading = false
     }
@@ -97,7 +115,7 @@ const getCompetencesAttenduesCount = async () => {
 
     if (error) {
         card.stat = 'Indisponible'
-        card.error = error.message
+        card.error = traduireErreur(error)
         card.loading = false
         return
     }
@@ -157,7 +175,7 @@ const getStatsBars = async () => {
 
     if (error) {
         statsBars.value = []
-        errorBars.value = 'Statistiques indisponibles : ' + error.message
+        errorBars.value = 'Impossible de charger les statistiques : ' + traduireErreur(error)
         loadingBars.value = false
         return
     }
@@ -221,7 +239,7 @@ const getActiveCollaborators = async () => {
 
     if (error) {
         collaborators.value = []
-        errorCollaborators.value = 'Liste des collaborateurs indisponible : ' + error.message
+        errorCollaborators.value = 'Impossible de charger les collaborateurs actifs : ' + traduireErreur(error)
         loadingCollaborators.value = false
         return
     }
@@ -286,7 +304,7 @@ onMounted(async () => {
                     </div>
                     <div class="sc-stat__pied">
                         <template v-if="card.error">
-                            <span>Indisponible ({{ card.error }})</span>
+                            <span>Données indisponibles : {{ card.error }}</span>
                             <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="card.retry()">
                                 Réessayer
                             </button>
