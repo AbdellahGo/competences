@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:supabase": "node --env-file=.env.test --test tests/integration/supabase.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

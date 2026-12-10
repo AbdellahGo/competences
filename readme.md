@@ -58,7 +58,7 @@ docker compose pull
 ```
 
 - **Nom d'utilisateur de base :** supabase 
-- **mdp de base :** `this_password_is_insecure_and_should_be_updated`
+- **Mot de passe de base :** choisir une valeur forte et la conserver hors du dépôt.
 
 > **Source :** https://zap-hosting.com/guides/fr/docs/vserver-linux-supabase/  
 > **Source :** https://supabase.com/docs/guides/self-hosting/docker#configuring-and-securing-supabase
@@ -114,35 +114,15 @@ sh run.sh secrets
 
 ---
 
-## Installer la bdd :
+## Installer la base de données
 
-1. Copier le dump de la BDD sur le discord
-2. Aller sur le SQL editor de Supabase
-3. Copier le Dump et l'exécuter
+Le schéma actuellement utilisé en production n'est pas fourni sous forme de migrations
+dans ce dépôt. Ne copiez pas de dump contenant des données métier ou des identifiants
+dans un dépôt, un ticket ou un canal de discussion. Pour obtenir une référence contrôlée
+des tables, contraintes, rôles, politiques RLS, privilèges et RPC, suivez la procédure
+« Référence Supabase » ci-dessous.
 
 ---
-
-## Crédentials 
-*(fourni par Hugo)*
-
-### Supabase : 
-- **IP :** http://10.0.52.252:8000
-- **User :** supabase
-- **MDP :** `7eb740515e651a2002a34f9720208091`
-
-### Gitea :
-- **Lien :** https://git.s11.fr/25lestunff/competences
-
-### Site web :
-- **Lien :** https://10.0.52.252/
-- **Info :** Pull automatique du gitea de la branche main
-
-### Maquette :
-- **Lien admin :** https://www.gloomaps.com/mLuRz3OgfJ
-- **Lien lecteur :** https://www.gloomaps.com/view/OjfYZEA3kADg9FHH
-
-
----------------------------------------------------------------------------------------------------------------------
 
 
 ## Explications de l'application
@@ -389,7 +369,10 @@ Chaque route est un objet dans le tableau `routes` :
 
 #### Les rôles
 
-Le rôle n'est pas stocké dans une table de l'application : c'est le **rôle PostgreSQL** de l'utilisateur, champ `role` de `auth.users`, renvoyé par Supabase dans `session.user.role`. Deux valeurs sont utilisées : `collaborateur` et `rh`. Lorsqu'un RH crée un compte (`NewCollaborateur.vue`), la fonction RPC `definir_role_collaborateur` lui attribue le rôle `collaborateur`.
+Le code client attend que `session.user.role` vaille `collaborateur` ou `rh` et que
+`definir_role_collaborateur` attribue `collaborateur` lors d'une création par le RH.
+Le stockage effectif et les privilèges associés doivent être confirmés sur l'instance
+avec la procédure de référence Supabase ci-dessous ; le routeur ne les garantit pas.
 
 | Rôle | Page d'accueil |
 |---|---|
@@ -601,6 +584,10 @@ Dans `Realisations.vue`, le bouton « Exporter en PDF » appelle la RPC `export_
 
 ### Base de données : tables et fonctions RPC
 
+> Cette section décrit les appels détectés dans le code client, pas une preuve de l'état
+> déployé. Les définitions, contraintes et droits effectifs sont à relever sur
+> l'environnement Supabase autorisé avec [`supabase/reference.sql`](./supabase/reference.sql).
+
 #### Tables utilisées par le front
 
 ```mermaid
@@ -644,25 +631,77 @@ erDiagram
     }
 ```
 
+Ce diagramme est une représentation du modèle attendu par le code client ; il ne remplace
+pas l'inventaire des colonnes et contraintes relevé dans l'instance autorisée.
+
 - **`categorie`** est hiérarchique : une ligne avec `id_categorie1 = null` est un **bloc** ; sinon c'est une **sous-catégorie** rattachée au bloc `id_categorie1`.
 - Une **réalisation** est stockée dans la table **`situation`**.
 - **`valider`** est la table de liaison *plusieurs-à-plusieurs* entre réalisations et compétences.
 
 #### Fonctions RPC appelées
 
-| Fonction | Paramètres | Utilisée dans | Rôle |
+| Fonction | Paramètres | Utilisée dans | Besoin fonctionnel côté front |
 |---|---|---|---|
 | `get_collaborators_count` | — | rh-dashboard/Dashboard | Nombre de collaborateurs |
-| `get_competences_stats` | — | rh-dashboard/Dashboard | Utilisations des compétences par catégorie (graphique) |
+| `get_competences_stats` | — | rh-dashboard/Dashboard | Utilisations par catégorie |
 | `get_active_collaborators` | — | rh-dashboard/Dashboard | Dernières connexions |
-| `get_collaborators` | — | Collaborateurs | Liste avec nombre de réalisations et de compétences |
-| `get_collaborator_profile` | `p_user_id` | Portfolio | Profil d'un collaborateur |
-| `get_collaborator_realizations` | `p_user_id` | Portfolio | Réalisations et leurs compétences |
-| `get_collaborator_competences` | `p_user_id` | Portfolio | Couverture du référentiel par catégorie |
-| `definir_role_collaborateur` | `user_uuid` | NewCollaborateur | Attribue le rôle `collaborateur` |
-| `export_portfolio` | — | Realisations | Données complètes du PDF |
+| `get_collaborators` | — | rh-dashboard/Collaborateurs, Bilan | Liste et indicateurs collaborateurs |
+| `get_collaborator_profile` | `p_user_id` | rh-dashboard/Portfolio | Profil ciblé |
+| `get_collaborator_realizations` | `p_user_id` | rh-dashboard/Portfolio | Réalisations ciblées |
+| `get_collaborator_competences` | `p_user_id` | Portfolio, Bilan | Couverture par catégorie |
+| `get_collaborateurs_competences` | — | `services/rhService.js` | Compétences validées par collaborateur |
+| `get_skills_summary` | — | rh-dashboard/Bilan, Synthese | Synthèse globale |
+| `definir_role_collaborateur` | `user_uuid` | NewCollaborateur | Attribuer le rôle `collaborateur` |
+| `export_portfolio` | — | Realisations | Données du portfolio PDF connecté |
 
-Ces fonctions sont définies dans le dump SQL de la base (voir [Installer la bdd](#installer-la-bdd)).
+Les rôles qui peuvent exécuter ces fonctions ne sont pas prouvables depuis le code
+client : relever les privilèges `EXECUTE` et le contenu des fonctions dans
+[`supabase/reference.sql`](./supabase/reference.sql). La vérification d'autorisation
+reste celle des tests ci-dessous, pas celle du routeur.
+
+#### Référence Supabase et validation des accès
+
+1. Un membre habilité exécute chaque requête de `supabase/reference.sql` dans le SQL
+   Editor de l'instance concernée, ou via `psql` avec un compte en lecture du catalogue.
+   Ces requêtes ne lisent aucune ligne des tables métier. Elles retournent les colonnes,
+   contraintes/index, état RLS et politiques, privilèges, rôles/membres, signatures,
+   définitions et droits d'exécution des RPC utilisées par le front.
+2. Conserver les résultats détaillés dans l'espace documentaire à accès contrôlé de
+   l'équipe. Avant toute publication, vérifier les définitions de fonction pour retirer
+   les éventuels secrets codés en dur ; ne jamais versionner un dump de données ou les
+   résultats non relus. Le fichier SQL versionné ici est la méthode reproductible, pas
+   une affirmation que l'instance déployée a déjà été inspectée.
+3. Pour les tests, démarrer une instance Supabase locale dédiée avec le CLI (initialiser
+   un projet CLI si nécessaire ; ce dépôt ne fournit pas `supabase/config.toml`). Un
+   membre autorisé peut en extraire uniquement le schéma applicatif dans un fichier
+   privé, sans afficher ni enregistrer l'URL de connexion :
+
+   ```powershell
+   pg_dump --schema-only --no-owner --schema=public --file="C:\private\competences-schema.sql" "$env:SUPABASE_DATABASE_URL"
+   psql "$env:SUPABASE_TEST_DATABASE_URL" -f "C:\private\competences-schema.sql"
+   ```
+
+   Recréer localement les rôles nécessaires d'après l'inventaire avant la restauration
+   des grants. Ne pas exporter/restaurer les rôles globaux ou des données Auth. La stack
+   Supabase locale fournit son propre schéma `auth`. Configurer l'instance locale pour
+   confirmer automatiquement les comptes de test, créer le compte synthétique
+   `rh-test@example.invalid`, puis lui attribuer le rôle `rh` dans `auth.users`. Ne jamais
+   faire ces opérations sur une instance partagée ou de production.
+4. Copier `.env.test.example` vers `.env.test`, puis renseigner les clés locales et les
+   identifiants du compte RH synthétique. Le lanceur refuse toute URL qui ne pointe pas
+   vers `localhost` ou une adresse loopback. `SUPABASE_TEST_SERVICE_ROLE_KEY` est
+   uniquement la clé locale de nettoyage ; ne pas la partager ni la committer.
+5. Exécuter `npm run test:supabase`. Les tests créent deux comptes synthétiques via
+   Auth, testent l'attribution de rôle par le RH, les accès invité/collaborateur/RH aux
+   réalisations et RPC RH, l'isolation inter-collaborateurs et l'accès aux données du
+   portfolio utilisées pour le PDF. Les comptes et réalisations créés sont supprimés
+   après exécution. Le test vérifie aussi que jsPDF peut générer un PDF à partir du
+   contrat exporté ; le rendu visuel du navigateur reste à vérifier dans le parcours UI.
+
+Les résultats attendus sont distincts : invité sans réalisation privée; chaque
+collaborateur ne lit/modifie que ses réalisations; un collaborateur ne peut exécuter
+les RPC RH; le RH peut exécuter ces RPC et créer des comptes collaborateurs; l'export
+du collaborateur ne contient pas les données synthétiques de l'autre compte.
 
 ---
 
