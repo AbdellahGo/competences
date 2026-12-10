@@ -1,8 +1,8 @@
 <script setup>
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { supabase } from '../../lib/supabase'
 import Icone from '@/components/Icone.vue'
-import { envoieIA } from '@/services/iaService.js'
+import { envoieIARealisation } from '@/services/iaService.js'
 import { realisationSchema } from '@/schemas/RealisationSchemas'
 
 // 2. États de la page
@@ -12,6 +12,8 @@ const utilisateur = ref(null)
 const listeCompetences = ref([])
 const listeCategories = ref([])
 const chargementIA = ref(false)
+const delaiRestantIA = ref(0)
+let intervalleDelaiIA = null
 const enregistrement = ref(false)
 const erreurEnregistrement = ref('')
 
@@ -35,6 +37,35 @@ const form = reactive({
   competencesSelect: []
 })
 
+const cleDelaiIA = () => `delai-ia-realisation-${utilisateur.value.id}`
+
+const actualiserDelaiIA = () => {
+  const cle = cleDelaiIA()
+  const valeurFin = window.localStorage.getItem(cle)
+  const fin = Number(valeurFin)
+
+  if (!valeurFin || !Number.isFinite(fin) || fin <= Date.now()) {
+    window.localStorage.removeItem(cle)
+    delaiRestantIA.value = 0
+    if (intervalleDelaiIA) {
+      window.clearInterval(intervalleDelaiIA)
+      intervalleDelaiIA = null
+    }
+    return
+  }
+
+  delaiRestantIA.value = Math.ceil((fin - Date.now()) / 1000)
+  if (!intervalleDelaiIA) {
+    intervalleDelaiIA = window.setInterval(actualiserDelaiIA, 1000)
+  }
+}
+
+const gererChangementDelaiIA = (event) => {
+  if (utilisateur.value && event.key === cleDelaiIA()) {
+    actualiserDelaiIA()
+  }
+}
+
 // 4. Connexion et récupération des données
 onMounted(async () => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
@@ -45,6 +76,8 @@ onMounted(async () => {
   }
 
   utilisateur.value = authData.user
+  window.addEventListener('storage', gererChangementDelaiIA)
+  actualiserDelaiIA()
 
   // Récupération de TOUTES les catégories
   const { data: catData, error: catError } = await supabase.from('categorie').select('*')
@@ -56,6 +89,13 @@ onMounted(async () => {
     alert('Erreur chargement : ' + compError.message)
   } else {
     listeCompetences.value = compData
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('storage', gererChangementDelaiIA)
+  if (intervalleDelaiIA) {
+    window.clearInterval(intervalleDelaiIA)
   }
 })
 
@@ -120,10 +160,17 @@ const competencesFiltrees = computed(() => {
 })
 
 const cocherCompetencesAvecIA = async () => {
-  chargementIA.value = true
+  if (chargementIA.value) return
 
   try {
-    const reponse = await envoieIA(form.description, listeCompetences.value)
+    actualiserDelaiIA()
+    if (delaiRestantIA.value > 0) return
+
+    window.localStorage.setItem(cleDelaiIA(), String(Date.now() + 90000))
+    actualiserDelaiIA()
+    chargementIA.value = true
+
+    const reponse = await envoieIARealisation(form.description, listeCompetences.value)
 
     // Le service doit renvoyer le tableau JSON de codes demandé dans le prompt.
     const codesProposes = JSON.parse(reponse)
@@ -290,12 +337,14 @@ const enregistrerRealisation = async () => {
           <div class="sc-champ">
             <label class="sc-label" for="description">Description</label>
             <textarea id="description" class="sc-input" v-model="form.description" rows="3"
-              placeholder="Contexte, objectif, outils utilisés, résultat obtenu…" required></textarea>
+              placeholder="Contexte, objectif, outils utilisés, résultat obtenu…" :disabled="chargementIA"
+              required></textarea>
             <p v-if="erreursChamps.description" class="sc-texte-2" role="alert">{{ erreursChamps.description }}</p>
             <button v-if="form.description.length > 25" type="button" class="sc-btn sc-btn--contour"
-              :disabled="chargementIA" :aria-busy="chargementIA" @click="cocherCompetencesAvecIA">
+              :disabled="chargementIA || delaiRestantIA > 0" :aria-busy="chargementIA" @click="cocherCompetencesAvecIA">
               <span v-if="chargementIA" class="sc-chargement" aria-hidden="true"></span>
               <span v-if="chargementIA">Analyse en cours…</span>
+              <span v-else-if="delaiRestantIA > 0">Nouvelle demande dans {{ delaiRestantIA }} s</span>
               <span v-else>Demander à l'IA de cocher les compétences</span>
             </button>
           </div>
@@ -385,10 +434,12 @@ const enregistrerRealisation = async () => {
       <div class="sc-barre-actions">
         <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span
             class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
-        <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0 || enregistrement" :aria-busy="enregistrement">
+        <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0 || enregistrement"
+          :aria-busy="enregistrement">
           <span v-if="enregistrement" class="sc-chargement" aria-hidden="true"></span>
           <Icone v-else nom="check" />
-          <span>{{ enregistrement ? 'Enregistrement…' : 'Enregistrer' }}<span v-if="!enregistrement" class="sc-masque-mobile"> la réalisation</span></span>
+          <span>{{ enregistrement ? 'Enregistrement…' : 'Enregistrer' }}<span v-if="!enregistrement"
+              class="sc-masque-mobile"> la réalisation</span></span>
         </button>
       </div>
 
