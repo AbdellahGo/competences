@@ -108,20 +108,58 @@ test('Supabase: scopes invités, collaborateurs, RH et export du portfolio', asy
     assert.ok(data.user?.id, 'Sign-up must return the synthetic user id')
     createdUsers.push(data.user.id)
 
-    const { error: roleError } = await rh.rpc('definir_role_collaborateur', {
-      user_uuid: data.user.id
+    const { data: roleData, error: roleError } = await rh.rpc('finaliser_role_collaborateur', {
+      p_user_uuid: data.user.id
     })
     assert.ifError(roleError)
+    assert.equal(roleData?.[0]?.user_uuid, data.user.id)
+    assert.equal(roleData?.[0]?.assigned_role, 'collaborateur')
+    assert.ok(Object.hasOwn(roleData[0], 'email_confirmed_at'))
+
+    const retry = await rh.rpc('finaliser_role_collaborateur', {
+      p_user_uuid: data.user.id
+    })
+    assert.ifError(retry.error)
+    assert.equal(retry.data?.[0]?.user_uuid, data.user.id)
+    assert.equal(retry.data?.[0]?.assigned_role, 'collaborateur')
 
     const collaborator = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY, authOptions)
     const session = await collaborator.auth.signInWithPassword({ email, password })
     assert.ifError(session.error)
     assert.equal(session.data.user?.role, 'collaborateur')
-    return { client: collaborator, id: data.user.id }
+    return { client: collaborator, id: data.user.id, email, password }
   }
 
   const collaboratorA = await createCollaborator()
+  const duplicateSignupClient = createClient(
+    SUPABASE_TEST_URL,
+    SUPABASE_TEST_ANON_KEY,
+    authOptions
+  )
+  const duplicateSignup = await duplicateSignupClient.auth.signUp({
+    email: collaboratorA.email,
+    password: collaboratorA.password
+  })
+  if (duplicateSignup.error) {
+    assert.equal(duplicateSignup.error.code, 'user_already_exists')
+  } else {
+    assert.deepEqual(duplicateSignup.data.user?.identities, [])
+  }
+  const { data: listedUsers, error: listUsersError } = await admin.auth.admin.listUsers({
+    page: 1,
+    perPage: 1000
+  })
+  assert.ifError(listUsersError)
+  assert.equal(
+    listedUsers.users.filter((user) => user.email === collaboratorA.email).length,
+    1,
+    'Retrying sign-up for an existing address must not create another account'
+  )
+
   const collaboratorB = await createCollaborator()
+  const rhSessionAfterCreation = await rh.auth.getUser()
+  assert.ifError(rhSessionAfterCreation.error)
+  assert.equal(rhSessionAfterCreation.data.user?.role, 'rh')
   const markerA = `integration-a-${randomUUID()}`
   const markerB = `integration-b-${randomUUID()}`
 
@@ -230,13 +268,19 @@ test('Supabase: scopes invités, collaborateurs, RH et export du portfolio', asy
   assert.ok(serializedRhRealizations.includes(markerA))
   assert.ok(!serializedRhRealizations.includes(markerB))
 
-  const forbiddenRoleAssignment = await collaboratorA.client.rpc('definir_role_collaborateur', {
-    user_uuid: collaboratorB.id
-  })
+  const forbiddenRoleAssignment = await collaboratorA.client.rpc(
+    'finaliser_role_collaborateur',
+    { p_user_uuid: collaboratorB.id }
+  )
   assert.ok(
     forbiddenRoleAssignment.error && accessDenied(forbiddenRoleAssignment.error),
     'A collaborator must not assign roles'
   )
+  const forbiddenLegacyAssignment = await collaboratorA.client.rpc(
+    'definir_role_collaborateur',
+    { user_uuid: collaboratorB.id }
+  )
+  expectRpcDenied(forbiddenLegacyAssignment, 'legacy role assignment RPC')
 
   const exportResult = await collaboratorA.client.rpc('export_portfolio')
   assert.ifError(exportResult.error)

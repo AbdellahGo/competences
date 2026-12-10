@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:account-flow": "node --test tests/unit/collaborateurAccountService.test.js",
     "test:supabase": "node --env-file=.env.test --test tests/integration/supabase.test.js"
   },
   "dependencies": {

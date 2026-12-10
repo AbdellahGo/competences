@@ -4,6 +4,13 @@ import { RouterLink } from 'vue-router'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { newCollaborateurSchema } from '@/schemas/CollaborateurSchemas'
+import {
+  creerCompteCollaborateur,
+  finaliserRoleCollaborateur
+} from '@/services/collaborateurAccountService'
+
+const PENDING_COLLABORATEUR_KEY = 'rh.pendingCollaborateurUuid'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const supabaseCreation = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -25,8 +32,84 @@ const enCours = ref(false)
 const messageSucces = ref('')
 const messageErreur = ref('')
 const erreursChamps = ref({})
+const pendingUserUuid = ref('')
+const erreurRecuperation = ref('')
+const avertissementStockage = ref('')
+
+try {
+  const savedUserUuid = sessionStorage.getItem(PENDING_COLLABORATEUR_KEY)
+  if (savedUserUuid) {
+    if (UUID_PATTERN.test(savedUserUuid)) {
+      pendingUserUuid.value = savedUserUuid
+    } else {
+      erreurRecuperation.value =
+        'L’identifiant du compte à reprendre est invalide. Contactez un administrateur avant de recommencer.'
+    }
+  }
+} catch {
+  erreurRecuperation.value =
+    'La reprise du compte ne peut pas être lue dans cette session. Contactez un administrateur avant de recommencer.'
+}
+
+function memoriserCompteAReprendre(userUuid) {
+  pendingUserUuid.value = userUuid
+  try {
+    sessionStorage.setItem(PENDING_COLLABORATEUR_KEY, userUuid)
+  } catch {
+    avertissementStockage.value =
+      'Gardez cette page ouverte : la reprise ne pourra pas être conservée après fermeture de l’onglet.'
+  }
+}
+
+function effacerCompteAReprendre() {
+  pendingUserUuid.value = ''
+  try {
+    sessionStorage.removeItem(PENDING_COLLABORATEUR_KEY)
+  } catch {
+    avertissementStockage.value =
+      'Le compte est finalisé, mais son état local n’a pas pu être effacé. Une reprise éventuelle est sans risque.'
+  }
+}
+
+function afficherSuccesCompte(emailConfirmedAt) {
+  messageErreur.value = ''
+  messageSucces.value = emailConfirmedAt
+    ? 'Le compte Collaborateur a été créé et son adresse e-mail est confirmée.'
+    : 'Le compte Collaborateur a été créé. La confirmation de son adresse e-mail reste nécessaire avant connexion.'
+  nom.value = ''
+  prenom.value = ''
+  email.value = ''
+  motDePasse.value = ''
+}
+
+async function reprendreFinalisation() {
+  if (!pendingUserUuid.value || enCours.value) return
+
+  enCours.value = true
+  messageErreur.value = ''
+  messageSucces.value = ''
+
+  try {
+    const result = await finaliserRoleCollaborateur(supabase, pendingUserUuid.value)
+    if (result.status === 'pending') {
+      messageErreur.value =
+        `Le compte existe, mais son rôle reste à finaliser. Vous pouvez réessayer sans recréer le compte. ${result.error.message}`
+      return
+    }
+
+    effacerCompteAReprendre()
+    afficherSuccesCompte(result.emailConfirmedAt)
+  } catch (error) {
+    messageErreur.value =
+      `Le compte existe, mais son rôle n’a pas pu être vérifié. Réessayez sans recréer le compte. ${error.message}`
+  } finally {
+    enCours.value = false
+  }
+}
 
 async function creerCollaborateur() {
+  if (pendingUserUuid.value || erreurRecuperation.value) return
+
   messageSucces.value = ''
   messageErreur.value = ''
   erreursChamps.value = {}
@@ -53,44 +136,35 @@ async function creerCollaborateur() {
 
   try {
     // 1. Création du compte via GoTrue (sans déconnecter le RH)
-    const { data, error } = await supabaseCreation.auth.signUp({
-      email: validation.data.email,
-      password: validation.data.motDePasse,
-      options: {
-        data: {
-          nom: validation.data.nom,
-          prenom: validation.data.prenom
-        }
-      }
-    })
+    const result = await creerCompteCollaborateur(
+      supabaseCreation,
+      supabase,
+      validation.data,
+      memoriserCompteAReprendre
+    )
 
-    if (error) {
-      messageErreur.value = error.message
+    if (result.status === 'existing') {
+      messageErreur.value =
+        'Cette adresse e-mail est déjà utilisée. Aucun nouveau compte n’a été créé. Vérifiez le compte existant avant de réessayer.'
+      motDePasse.value = ''
       return
     }
 
-    if (!data?.user?.id) {
-      messageErreur.value = 'Utilisateur créé mais identifiant introuvable.'
+    if (result.status === 'pending') {
+      messageErreur.value =
+        `Le compte Auth a été créé, mais son rôle reste à finaliser. Réessayez avec le bouton ci-dessous ; le compte ne sera pas recréé. ${result.error.message}`
+      motDePasse.value = ''
       return
     }
 
-    // 2. Attribution du rôle PostgreSQL 'collaborateur' dans auth.users
-    const { error: roleError } = await supabase.rpc('definir_role_collaborateur', {
-      user_uuid: data.user.id
-    })
-
-    if (roleError) {
-      messageErreur.value = roleError.message
-      return
-    }
-
-    messageSucces.value = 'Le compte collaborateur a été créé.'
-    nom.value = ''
-    prenom.value = ''
-    email.value = ''
-    motDePasse.value = ''
+    effacerCompteAReprendre()
+    afficherSuccesCompte(result.emailConfirmedAt)
   } catch (error) {
-    messageErreur.value = error.message || 'Impossible de créer le collaborateur.'
+    if (pendingUserUuid.value) {
+      motDePasse.value = ''
+    }
+    messageErreur.value =
+      error.message || 'Impossible de créer le collaborateur. Vérifiez si le compte existe avant de relancer.'
   } finally {
     enCours.value = false
   }
@@ -107,7 +181,24 @@ async function creerCollaborateur() {
       collaborateur.
     </p>
 
-    <form novalidate @submit.prevent="creerCollaborateur">
+    <section v-if="erreurRecuperation" role="alert">
+      <p>{{ erreurRecuperation }}</p>
+    </section>
+
+    <section v-else-if="pendingUserUuid" aria-live="polite">
+      <p role="status">
+        Un compte Auth a été créé, mais son rôle Collaborateur doit encore être finalisé.
+        La reprise cible le même compte et ne crée pas de doublon.
+      </p>
+      <p v-if="avertissementStockage" role="alert">{{ avertissementStockage }}</p>
+      <p v-if="messageErreur" role="alert">{{ messageErreur }}</p>
+      <p v-if="messageSucces" role="status">{{ messageSucces }}</p>
+      <button type="button" :disabled="enCours" @click="reprendreFinalisation">
+        {{ enCours ? 'Finalisation en cours…' : 'Réessayer la finalisation' }}
+      </button>
+    </section>
+
+    <form v-else novalidate @submit.prevent="creerCollaborateur">
       <div>
         <label for="prenom">Prénom</label>
         <input id="prenom" v-model="prenom" type="text" autocomplete="given-name" />
@@ -139,6 +230,7 @@ async function creerCollaborateur() {
 
       <p v-if="messageErreur" role="alert">{{ messageErreur }}</p>
       <p v-if="messageSucces" role="status">{{ messageSucces }}</p>
+      <p v-if="avertissementStockage" role="alert">{{ avertissementStockage }}</p>
 
       <button type="submit" :disabled="enCours">
         {{ enCours ? 'Création en cours…' : 'Créer le collaborateur' }}

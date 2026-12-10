@@ -108,6 +108,7 @@ with frontend_rpc(function_name) as (
         ('get_collaborateurs_competences'),
         ('get_skills_summary'),
         ('definir_role_collaborateur'),
+        ('finaliser_role_collaborateur'),
         ('export_portfolio')
 )
 select

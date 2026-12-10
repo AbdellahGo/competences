@@ -32,6 +32,7 @@ const LIENS_PAR_ROLE = {
       texte: 'Collaborateurs', court: 'Équipe', icone: 'utilisateurs', vers: '/rh/collaborateur', prefixe: '/rh/collaborateur/',
       sousMenu: [
         { texte: 'Collaborateurs', icone: 'utilisateurs', vers: '/rh/collaborateur' },
+        { texte: 'Créer un collaborateur', icone: 'utilisateur-ajout', vers: '/rh/newcollaborateur' },
         { texte: 'Synthèse globale', icone: 'grille', vers: '/rh/synthese' },
         { texte: 'Bilan des compétences', icone: 'calques', vers: '/rh/bilan' },
         { texte: 'Recherche et filtres', icone: 'recherche', vers: '/rh/recherche-filtres' },

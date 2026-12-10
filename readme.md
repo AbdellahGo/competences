@@ -370,7 +370,7 @@ Chaque route est un objet dans le tableau `routes` :
 #### Les rôles
 
 Le code client attend que `session.user.role` vaille `collaborateur` ou `rh` et que
-`definir_role_collaborateur` attribue `collaborateur` lors d'une création par le RH.
+`finaliser_role_collaborateur` attribue `collaborateur` lors d'une création par le RH.
 Le stockage effectif et les privilèges associés doivent être confirmés sur l'instance
 avec la procédure de référence Supabase ci-dessous ; le routeur ne les garantit pas.
 
@@ -574,7 +574,11 @@ Il n'y a pas de magasin de données global (Pinia/Vuex) : chaque page récupère
 
 #### Cas particulier : la création de compte par le RH
 
-`NewCollaborateur.vue` crée un **second client Supabase** sans persistance de session (`persistSession: false`). Sans cela, `signUp` connecterait automatiquement le nouveau compte et **déconnecterait le RH**. Le client principal (`lib/supabase.js`) appelle ensuite la RPC `definir_role_collaborateur` pour attribuer le rôle au nouveau compte.
+`NewCollaborateur.vue` crée un **second client Supabase** sans persistance de session (`persistSession: false`). Sans cela, `signUp` connecterait automatiquement le nouveau compte et **déconnecterait le RH**. Le client principal appelle `finaliser_role_collaborateur`; la RPC vérifie le rôle RH côté serveur et accepte une relance idempotente du même compte. Si la finalisation échoue, l'identifiant du compte est conservé dans `sessionStorage` pour que la page propose une reprise sans nouvel appel `signUp`. La confirmation d'adresse est affichée selon `email_confirmed_at` retourné par Auth.
+
+La migration révoque aussi l'exécution de l'ancienne RPC
+`definir_role_collaborateur(uuid)` pour les rôles publics/non-RH, afin qu'elle ne
+contourne pas la vérification du nouvel endpoint.
 
 #### Cas particulier : l'export PDF
 
@@ -651,13 +655,19 @@ pas l'inventaire des colonnes et contraintes relevé dans l'instance autorisée.
 | `get_collaborator_competences` | `p_user_id` | Portfolio, Bilan | Couverture par catégorie |
 | `get_collaborateurs_competences` | — | `services/rhService.js` | Compétences validées par collaborateur |
 | `get_skills_summary` | — | rh-dashboard/Bilan, Synthese | Synthèse globale |
-| `definir_role_collaborateur` | `user_uuid` | NewCollaborateur | Attribuer le rôle `collaborateur` |
+| `finaliser_role_collaborateur` | `p_user_uuid` | NewCollaborateur | Attribuer le rôle `collaborateur` si le JWT est RH; succès idempotent |
 | `export_portfolio` | — | Realisations | Données du portfolio PDF connecté |
 
 Les rôles qui peuvent exécuter ces fonctions ne sont pas prouvables depuis le code
 client : relever les privilèges `EXECUTE` et le contenu des fonctions dans
 [`supabase/reference.sql`](./supabase/reference.sql). La vérification d'autorisation
 reste celle des tests ci-dessous, pas celle du routeur.
+
+La définition versionnée de `finaliser_role_collaborateur` est dans
+[`supabase/migrations/20261210101500_finaliser_role_collaborateur.sql`](./supabase/migrations/20261210101500_finaliser_role_collaborateur.sql).
+Appliquer cette migration à l'environnement Supabase avant de déployer le parcours RH.
+Le test unitaire autonome se lance avec `npm run test:account-flow`; les tests de rôles
+sur la base restent à lancer avec `npm run test:supabase` dans l'environnement isolé.
 
 #### Référence Supabase et validation des accès
 
