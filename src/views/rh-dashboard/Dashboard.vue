@@ -296,10 +296,10 @@ onMounted(async () => {
             <div class="sc-grille">
                 <article v-for="card in statsCardsData" :key="card.title" class="sc-stat">
                     <div class="sc-stat__haut">
-                        {{ card.title }}
+                        <span>{{ card.title }}</span>
                         <span class="sc-stat__icone"><Icone :nom="card.icon" /></span>
                     </div>
-                    <div class="sc-stat__chiffre">
+                    <div class="sc-stat__chiffre" :class="{ 'sc-stat__chiffre--indisponible': card.error }">
                         {{ card.loading ? '…' : card.stat }}
                     </div>
                     <div class="sc-stat__pied">
@@ -418,6 +418,36 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Alignement des cartes KPI et du libellé Indisponible */
+.sc-stat__haut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-2);
+}
+
+.sc-stat__icone {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+}
+
+.sc-stat__chiffre--indisponible {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--sc-rouge, #b91c1c);
+}
+
+.sc-stat__pied {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sc-2);
+}
+
 /* Graphique en barres (propre à cette page) */
 .barres {
     display: flex;

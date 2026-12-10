@@ -290,10 +290,10 @@ onMounted(chargerTableauDeBord)
     <div class="sc-grille">
       <article class="sc-stat">
         <div class="sc-stat__haut">
-          Compétences du référentiel
+          <span>Compétences du référentiel</span>
           <span class="sc-stat__icone"><Icone nom="cible" /></span>
         </div>
-        <div class="sc-stat__chiffre">
+        <div class="sc-stat__chiffre" :class="{ 'sc-stat__chiffre--indisponible': erreurReferentiel }">
           <template v-if="chargementReferentiel">…</template>
           <template v-else-if="erreurReferentiel">Indisponible</template>
           <template v-else>{{ nbCompetences }}</template>
@@ -311,10 +311,10 @@ onMounted(chargerTableauDeBord)
 
       <article class="sc-stat">
         <div class="sc-stat__haut">
-          Compétences validées
+          <span>Compétences validées</span>
           <span class="sc-stat__icone sc-stat__icone--vert"><Icone nom="dossier" /></span>
         </div>
-        <div class="sc-stat__chiffre">
+        <div class="sc-stat__chiffre" :class="{ 'sc-stat__chiffre--indisponible': erreurProgression }">
           <template v-if="chargementProgression">…</template>
           <template v-else-if="erreurProgression">Indisponible</template>
           <template v-else>
@@ -401,3 +401,34 @@ onMounted(chargerTableauDeBord)
 
   </div>
 </template>
+
+<style scoped>
+.sc-stat__haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sc-2);
+}
+
+.sc-stat__icone {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+}
+
+.sc-stat__chiffre--indisponible {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  color: var(--sc-rouge, #b91c1c);
+}
+
+.sc-stat__pied {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sc-2);
+}
+</style>
