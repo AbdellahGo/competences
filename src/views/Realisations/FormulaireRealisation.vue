@@ -12,6 +12,8 @@ const utilisateur = ref(null)
 const listeCompetences = ref([])
 const listeCategories = ref([])
 const chargementIA = ref(false)
+const enregistrement = ref(false)
+const erreurEnregistrement = ref('')
 
 // Filtres
 const recherche = ref('')
@@ -159,7 +161,10 @@ const cocherCompetencesAvecIA = async () => {
 
 // 6. Soumission du formulaire
 const enregistrerRealisation = async () => {
+  if (enregistrement.value) return
+
   erreursChamps.value = {}
+  erreurEnregistrement.value = ''
 
   const validation = realisationSchema.safeParse({
     type: form.type,
@@ -181,53 +186,50 @@ const enregistrerRealisation = async () => {
     return
   }
 
-  // Insertion Situation avec les données nettoyées par Zod
-  const { data: situationData, error: sitError } = await supabase
-    .from('situation')
-    .insert([{
-      nom: validation.data.nom,
-      description: validation.data.description,
-      date_debut: validation.data.date_debut,
-      date_fin: validation.data.date_fin || null,
-      type: validation.data.type,
-      source: validation.data.source || '',
-      id_utilisateur: utilisateur.value.id
-    }]).select()
+  enregistrement.value = true
 
-  if (sitError) {
-    alert('Erreur (Situation) : ' + sitError.message)
-    return
+  try {
+    const competenceIds = Array.from(
+      new Set(validation.data.competencesSelect.map((id) => Number(id)))
+    )
+
+    const { error: rpcError } = await supabase.rpc('creer_realisation_atomique', {
+      p_nom: validation.data.nom,
+      p_description: validation.data.description,
+      p_date_debut: validation.data.date_debut,
+      p_date_fin: validation.data.date_fin || null,
+      p_type: validation.data.type,
+      p_source: validation.data.source || '',
+      p_competence_ids: competenceIds
+    })
+
+    if (rpcError) {
+      erreurEnregistrement.value =
+        'Impossible d’enregistrer la réalisation (aucune donnée partielle n’a été créée) : ' +
+        rpcError.message
+      return
+    }
+
+    alert('Réalisation ajoutée avec succès !')
+
+    // Reset uniquement après succès complet
+    form.type = ''
+    form.nom = ''
+    form.description = ''
+    form.date_debut = ''
+    form.date_fin = ''
+    form.source = ''
+    form.competencesSelect = []
+    recherche.value = ''
+    afficherUniquementCochees.value = false
+    blocSelectionne.value = ''
+    categorieSelectionnee.value = ''
+  } catch (err) {
+    erreurEnregistrement.value =
+      'Une erreur inattendue est survenue lors de l’enregistrement.'
+  } finally {
+    enregistrement.value = false
   }
-
-  const idSit = situationData[0].id_situation
-
-  // Insertion Liaisons
-  const liaisons = validation.data.competencesSelect.map(idComp => ({
-    id_situation: idSit,
-    id_competence: idComp
-  }))
-
-  const { error: valError } = await supabase.from('valider').insert(liaisons)
-
-  if (valError) {
-    alert('Erreur (Liaison) : ' + valError.message)
-    return
-  }
-
-  alert("Réalisation ajoutée avec succès !")
-
-  // Reset
-  form.type = ''
-  form.nom = ''
-  form.description = ''
-  form.date_debut = ''
-  form.date_fin = ''
-  form.source = ''
-  form.competencesSelect = []
-  recherche.value = ''
-  afficherUniquementCochees.value = false
-  blocSelectionne.value = ''
-  categorieSelectionnee.value = ''
 }
 </script>
 
@@ -242,6 +244,11 @@ const enregistrerRealisation = async () => {
     </div>
 
     <form v-if="utilisateur" class="sc-pile" novalidate @submit.prevent="enregistrerRealisation">
+      <div v-if="erreurEnregistrement" class="sc-alerte sc-alerte--erreur" role="alert">
+        <Icone nom="erreur" />
+        <div>{{ erreurEnregistrement }}</div>
+      </div>
+
       <div class="sc-carte sc-form-colonnes">
 
         <!-- Colonne gauche : la réalisation -->
@@ -378,9 +385,10 @@ const enregistrerRealisation = async () => {
       <div class="sc-barre-actions">
         <span class="sc-barre-actions__info"><strong>{{ form.competencesSelect.length }}</strong> <span
             class="sc-masque-mobile">compétence(s) </span>sélectionnée(s)</span>
-        <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0">
-          <Icone nom="check" />
-          <span>Enregistrer<span class="sc-masque-mobile"> la réalisation</span></span>
+        <button type="submit" class="sc-btn sc-btn--accent" :disabled="listeCompetences.length === 0 || enregistrement" :aria-busy="enregistrement">
+          <span v-if="enregistrement" class="sc-chargement" aria-hidden="true"></span>
+          <Icone v-else nom="check" />
+          <span>{{ enregistrement ? 'Enregistrement…' : 'Enregistrer' }}<span v-if="!enregistrement" class="sc-masque-mobile"> la réalisation</span></span>
         </button>
       </div>
 
