@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { supabase } from '@/lib/supabase'
 import Chart from 'chart.js/auto'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 import Icone from '@/components/Icone.vue'
 
 // États
@@ -278,7 +278,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div>
-        <RhNavBar title="Bilan des compétences" />
 
         <div class="sc-entete-page">
             <div>
@@ -313,18 +312,23 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Compétences validées
-                        <span class="sc-stat__icone"><Icone nom="medaille" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="medaille" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.validated }}</div>
                     <div class="sc-stat__pied">
-                        {{ currentCollaborator ? `Sur ${totalReferencedSkills} du référentiel` : 'Cumul sur toute l’équipe' }}
+                        {{ currentCollaborator ?
+                            `Sur ${totalReferencedSkills} du référentiel` : 'Cumul sur toute l’équipe' }}
                     </div>
                 </article>
 
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Compétences non validées
-                        <span class="sc-stat__icone"><Icone nom="cible" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="cible" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.nonValidated }}</div>
                     <div class="sc-stat__pied">Restant à mobiliser</div>
@@ -333,7 +337,9 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Taux de validation
-                        <span class="sc-stat__icone"><Icone nom="calques" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="calques" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.rate }} %</div>
                     <div class="sc-stat__pied">Couverture globale</div>
@@ -342,7 +348,9 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Référentiel actif
-                        <span class="sc-stat__icone"><Icone nom="dossier" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="dossier" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totalReferencedSkills }}</div>
                     <div class="sc-stat__pied">Compétences attendues</div>
@@ -430,7 +438,8 @@ onBeforeUnmount(() => {
                                     </div>
                                 </td>
                                 <td>
-                                    <RouterLink :to="`/rh/collaborateur/${collab.id}`" class="sc-btn sc-btn--contour sc-btn--petit">
+                                    <RouterLink :to="`/rh/collaborateur/${collab.id}`"
+                                        class="sc-btn sc-btn--contour sc-btn--petit">
                                         Portfolio
                                     </RouterLink>
                                 </td>
