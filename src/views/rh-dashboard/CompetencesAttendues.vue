@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { competenceSchema } from '@/schemas/CompetenceSchemas'
 import Icone from '@/components/Icone.vue'
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 // États de la page
 const competences = ref([])
@@ -193,7 +193,6 @@ const retirer = async (comp) => {
 
 <template>
     <div>
-        <RhNavBar />
 
         <!-- En-tête -->
         <div class="sc-entete-page">
@@ -217,7 +216,9 @@ const retirer = async (comp) => {
                 <article v-for="stat in statistiques" :key="stat.titre" class="sc-stat">
                     <div class="sc-stat__haut">
                         {{ stat.titre }}
-                        <span class="sc-stat__icone"><Icone :nom="stat.icone" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone :nom="stat.icone" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ chargement ? '...' : stat.valeur }}</div>
                     <div class="sc-stat__pied">{{ stat.pied }}</div>
@@ -248,12 +249,10 @@ const retirer = async (comp) => {
                             <span class="sc-label">Catégorie</span>
                             <select v-model="formulaire.id_categorie" class="sc-input">
                                 <option :value="null" disabled>Choisir une catégorie</option>
-                                <optgroup
-                                    v-for="groupe in categoriesParBloc"
-                                    :key="groupe.bloc.id_categorie"
-                                    :label="groupe.bloc.code + ' - ' + groupe.bloc.nom"
-                                >
-                                    <option v-for="cat in groupe.enfants" :key="cat.id_categorie" :value="cat.id_categorie">
+                                <optgroup v-for="groupe in categoriesParBloc" :key="groupe.bloc.id_categorie"
+                                    :label="groupe.bloc.code + ' - ' + groupe.bloc.nom">
+                                    <option v-for="cat in groupe.enfants" :key="cat.id_categorie"
+                                        :value="cat.id_categorie">
                                         {{ cat.code }} - {{ cat.nom }}
                                     </option>
                                 </optgroup>
@@ -294,12 +293,8 @@ const retirer = async (comp) => {
                 <div class="barre-outils">
                     <div class="sc-input-icone">
                         <Icone nom="recherche" />
-                        <input
-                            v-model="recherche"
-                            type="search"
-                            class="sc-input"
-                            placeholder="Rechercher une compétence attendue..."
-                        />
+                        <input v-model="recherche" type="search" class="sc-input"
+                            placeholder="Rechercher une compétence attendue..." />
                     </div>
 
                     <select v-model="blocSelectionne" class="sc-input filtre-bloc">
@@ -350,10 +345,12 @@ const retirer = async (comp) => {
                                 <td><span class="sc-tag sc-tag--vert">Attendue</span></td>
                                 <td>
                                     <div class="actions">
-                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour" title="Modifier" @click="ouvrirModification(comp)">
+                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour"
+                                            title="Modifier" @click="ouvrirModification(comp)">
                                             <Icone nom="crayon" />
                                         </button>
-                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour" title="Retirer" @click="retirer(comp)">
+                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour"
+                                            title="Retirer" @click="retirer(comp)">
                                             <Icone nom="corbeille" />
                                         </button>
                                     </div>
@@ -375,13 +372,28 @@ const retirer = async (comp) => {
     gap: var(--sc-3);
     margin-bottom: var(--sc-4);
 }
-.barre-outils .sc-input-icone { flex: 1 1 280px; max-width: 420px; }
-.filtre-bloc { width: auto; }
+
+.barre-outils .sc-input-icone {
+    flex: 1 1 280px;
+    max-width: 420px;
+}
+
+.filtre-bloc {
+    width: auto;
+}
+
 .formulaire-ligne {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: var(--sc-3);
 }
-.actions { display: flex; gap: var(--sc-2); }
-.sc-carte > .sc-alerte { margin-bottom: var(--sc-4); }
+
+.actions {
+    display: flex;
+    gap: var(--sc-2);
+}
+
+.sc-carte>.sc-alerte {
+    margin-bottom: var(--sc-4);
+}
 </style>

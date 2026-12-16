@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { supabase } from '@/lib/supabase'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 import { usersIcon, folderIcon, award, target } from '@/assets/svg'
 
@@ -438,8 +438,6 @@ onMounted(() => {
         <RhSideBar />
 
         <main class="main-content">
-
-            <RhNavBar title="Synthèse globale des compétences" />
 
             <section class="page-content">
 
@@ -1470,6 +1468,7 @@ tbody tr:hover {
         padding: 15px;
     }
 }
+
 /* Tri des colonnes du tableau */
 
 .sort-header {
