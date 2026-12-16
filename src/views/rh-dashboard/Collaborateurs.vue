@@ -15,6 +15,10 @@ const errorMessage = ref('')
 
 const collaborators = ref([])
 
+
+const sensSort = ref (-1)
+const sortColonne = ref ('realizations')
+
 const colors = [
     '#eadcff',
     '#ccf5ee',
@@ -43,7 +47,11 @@ const getCollaboratorName = (user) => {
     const prenom = user.prenom?.trim() || ''
 
     if (nom || prenom) {
-        return `${prenom} ${nom}`.trim()
+        return formatName(`${prenom} ${nom}`.trim())
+    }
+
+    if (user.name?.trim()) {
+        return formatName(user.name)
     }
 
     // Si aucun nom n'existe, utiliser l'email
@@ -147,7 +155,7 @@ const paginatedCollaborators = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
     const end = start + pageSize.value
 
-    return filteredCollaborators.value.slice(start, end)
+    return collabSort.value.slice(start, end)
 })
 
 const nextPage = () => {
@@ -171,7 +179,7 @@ const resetFilters = () => {
 }
 
 // Retour à la première page après une recherche
-watch([search, selectedFilter, pageSize], () => {
+watch([search, selectedFilter, pageSize, sensSort, sortColonne], () => {
     currentPage.value = 1
 })
 
@@ -180,6 +188,28 @@ watch([search, selectedFilter, pageSize], () => {
 onMounted(() => {
     getCollaborators()
 })
+
+// 8. Trie des colonnes du tableau
+const collabSort = computed (() => {
+    return [...filteredCollaborators.value].sort((a, b) => {
+        const va = a[sortColonne.value]
+        const vb = b[sortColonne.value]
+ 
+        if (typeof va === 'number') {
+            return (va - vb) * sensSort.value
+        }
+        return va.localeCompare(vb, undefined, { numeric: true }) * sensSort.value
+    })
+})
+
+function sortCollab(nom_colonne) {
+    if (nom_colonne !== sortColonne.value) {
+        sortColonne.value = nom_colonne;
+        sensSort.value = -1;
+    } else {
+        sensSort.value = sensSort.value * -1
+    }
+}
 </script>
 
 <template>
@@ -261,8 +291,28 @@ onMounted(() => {
                                 <tr>
                                     <th>Collaborateur</th>
                                     <th>E-mail</th>
-                                    <th>Réalisations</th>
-                                    <th>Compétences</th>
+                                    <th>
+                                        <button
+                                            type="button"
+                                            class="sc-tableau__tri"
+                                            :class="{ 'est-actif': sortColonne === 'code' }"
+                                            @click="sortCollab('realizations')"
+                                        >
+                                            Réalisations
+                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'realizations' ? '↑' : '↓' }}</span>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button
+                                            type="button"
+                                            class="sc-tableau__tri"
+                                            :class="{ 'est-actif': sortColonne === 'NbApparition' }"
+                                            @click="sortCollab('competences')"
+                                        >
+                                            Compétences
+                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'competences' ? '↑' : '↓' }}</span>
+                                        </button>
+                                    </th>
                                     <th>Action</th>
                                 </tr>
                             </thead>

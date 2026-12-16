@@ -9,6 +9,9 @@ import Collaborateurs from "@/views/rh-dashboard/Collaborateurs.vue"
 import NewCollaborateur from "@/views/rh-dashboard/NewCollaborateur.vue"
 import Portfolio from "@/views/rh-dashboard/Portfolio.vue"
 import Synthese from "@/views/rh-dashboard/Synthese.vue"
+import Bilan from "@/views/rh-dashboard/Bilan.vue"
+import RechercheFiltres from "@/views/rh-dashboard/Recherche-filtres.vue"
+import CompetencesAttendues from "@/views/rh-dashboard/CompetencesAttendues.vue"
 
 import Realisations from "@/views/Realisations/Realisations.vue"
 import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
@@ -136,11 +139,39 @@ const routes = [
       requiresAuth: true,
       roles: ['rh']
     }
+  }, 
+  {
+    path: '/rh/recherche-filtres',
+    name: 'rh-recherche-filtres',
+    component: RechercheFiltres,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+  {
+    path: '/rh/bilan',
+    name: 'rh-bilan',
+    component: Bilan,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
   },
   {
     path: '/rh/newcollaborateur',
     name: 'rh-new-collaborateur',
     component: NewCollaborateur,
+    meta: {
+      requiresAuth: true,
+      roles: ['rh']
+    }
+  },
+
+  {
+    path: '/rh/competences-attendues',
+    name: 'rh-competences-attendues',
+    component: CompetencesAttendues,
     meta: {
       requiresAuth: true,
       roles: ['rh']
