@@ -731,7 +731,7 @@ onMounted(() => {
                                     Tri par défaut
                                 </option>
 
-                                <div label="Collaborateurs">
+                                <optgroup label="Collaborateurs">
 
                                     <option value="collaborators-desc">
                                         Collaborateurs : décroissant
@@ -741,7 +741,7 @@ onMounted(() => {
                                         Collaborateurs : croissant
                                     </option>
 
-                                </div>
+                                </optgroup>
 
                                 <optgroup label="Réalisations liées">
 
