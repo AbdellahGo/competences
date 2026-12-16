@@ -9,6 +9,7 @@ const nbCompetences = ref(null)
 const nbCompetencesValidees = ref(null)
 const competencesCamembert = ref([])
 const evolutionTemporelle = ref([])
+const nbCompetencesAttendues = ref(0)
 
 const chargementReferentiel = ref(true)
 const chargementProgression = ref(true)
@@ -144,11 +145,13 @@ const chargerTableauDeBord = async () => {
   let compData = null
   try {
     compData = await fetchAllRows(() =>
-      supabase.from('competence').select('id_competence, code, nom')
+      supabase.from('competence').select('id_competence, code, nom, attendue')
     )
     nbCompetences.value = compData.length
+    nbCompetencesAttendues.value = compData.filter((c) => c.attendue).length
   } catch (err) {
     nbCompetences.value = null
+    nbCompetencesAttendues.value = 0
     erreurReferentiel.value =
       'Impossible de charger le référentiel des compétences : ' + traduireErreur(err)
   } finally {
@@ -285,6 +288,25 @@ onMounted(chargerTableauDeBord)
         </div>
       </div>
     </section>
+
+    <!-- Encadré : compétences attendues attribuées par les RH -->
+    <div v-if="nbCompetencesAttendues > 0" class="sc-alerte sc-alerte--info" role="status">
+      <Icone nom="info" />
+      <div class="sc-pile">
+        <div>
+          <p class="sc-alerte__titre">Des compétences attendues vous ont été attribuées</p>
+          <span>
+            Les RH ont défini {{ nbCompetencesAttendues }} compétence(s) attendue(s) pour vous.
+          </span>
+        </div>
+        <div>
+          <RouterLink class="sc-btn sc-btn--contour sc-btn--petit" to="/collaborateur/competences-attribuees">
+            Voir les compétences attribuées
+            <Icone nom="fleche" />
+          </RouterLink>
+        </div>
+      </div>
+    </div>
 
     <!-- Statistiques -->
     <div class="sc-grille">

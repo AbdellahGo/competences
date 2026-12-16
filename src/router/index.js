@@ -12,6 +12,7 @@ import Synthese from "@/views/rh-dashboard/Synthese.vue"
 import Bilan from "@/views/rh-dashboard/Bilan.vue"
 import RechercheFiltres from "@/views/rh-dashboard/Recherche-filtres.vue"
 import CompetencesAttendues from "@/views/rh-dashboard/CompetencesAttendues.vue"
+import CompetencesAttribuees from "@/views/CompetencesAttribuees.vue"
 
 import Realisations from "@/views/Realisations/Realisations.vue"
 import VoirRealisation from "@/views/Realisations/voirRealisation.vue"
@@ -97,6 +98,15 @@ const routes = [
     path: '/collaborateur/SuiviCompetence',
     name: 'SuiviCompetence',
     component: SuiviCompetence,
+    meta: {
+      requiresAuth: true,
+      roles: ['collaborateur']
+    }
+  },
+  {
+    path: '/collaborateur/competences-attribuees',
+    name: 'competences-attribuees',
+    component: CompetencesAttribuees,
     meta: {
       requiresAuth: true,
       roles: ['collaborateur']
