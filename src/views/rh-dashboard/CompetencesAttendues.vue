@@ -17,8 +17,7 @@ const messageSucces = ref('')
 
 // États du formulaire
 const formulaireOuvert = ref(false)
-const competenceEnCours = ref(null) // null = ajout, sinon id de la compétence modifiée
-const formulaire = ref({ code: '', nom: '', id_categorie: null })
+const formulaire = ref({ id_competence: null })
 const enregistrement = ref(false)
 const erreurFormulaire = ref('')
 
@@ -27,24 +26,25 @@ const chargerDonnees = async () => {
     chargement.value = true
     erreurChargement.value = ''
 
-    const [resComp, resCat] = await Promise.all([
-        supabase.from('competence')
-            .select('id_competence, code, nom, id_categorie, attendue, date_modification')
-            .order('code'),
-        supabase.from('categorie')
-            .select('id_categorie, code, nom, id_categorie1')
-            .order('code')
-    ])
+    try {
+        const [resComp, resCat] = await Promise.all([
+            supabase.from('competence')
+                .select('id_competence, code, nom, id_categorie, attendue, date_modification')
+                .order('code'),
+            supabase.from('categorie')
+                .select('id_categorie, code, nom, id_categorie1')
+                .order('code')
+        ])
 
-    if (resComp.error || resCat.error) {
-        console.error(resComp.error?.message || resCat.error?.message)
-        erreurChargement.value = 'Impossible de récupérer les compétences.'
-    } else {
+        if (resComp.error || resCat.error) throw resComp.error || resCat.error
         competences.value = resComp.data
         categories.value = resCat.data
+    } catch (error) {
+        console.error(error.message)
+        erreurChargement.value = 'Impossible de récupérer les compétences.'
+    } finally {
+        chargement.value = false
     }
-
-    chargement.value = false
 }
 
 onMounted(chargerDonnees)
@@ -60,12 +60,26 @@ const trouverBloc = (idCategorie) => {
     return categories.value.find(c => c.id_categorie === categorie.id_categorie1) || null
 }
 
-// Sous-catégories regroupées par bloc pour la liste déroulante du formulaire
-const categoriesParBloc = computed(() => {
-    return blocs.value.map(bloc => ({
-        bloc,
-        enfants: categories.value.filter(c => c.id_categorie1 === bloc.id_categorie)
-    }))
+const competencesDisponibles = computed(() => competences.value.filter(c => c.attendue === false))
+
+const competencesParCategorie = computed(() => {
+    const groupes = new Map()
+    for (const categorie of categories.value) {
+        const parent = categorie.id_categorie1 === null ? null : trouverBloc(categorie.id_categorie)
+        const prefixe = parent ? `${parent.code} / ` : ''
+        groupes.set(categorie.id_categorie, {
+            id: categorie.id_categorie,
+            libelle: `${prefixe}${categorie.code} - ${categorie.nom}`,
+            competences: []
+        })
+    }
+
+    const sansCategorie = { id: 'inconnue', libelle: 'Catégorie inconnue', competences: [] }
+    for (const comp of competencesDisponibles.value) {
+        const groupe = groupes.get(comp.id_categorie) ?? sansCategorie
+        groupe.competences.push(comp)
+    }
+    return [...groupes.values(), sansCategorie].filter(groupe => groupe.competences.length)
 })
 
 // 3. Compétences attendues (même définition que le compteur du tableau de bord RH)
@@ -107,18 +121,12 @@ const statistiques = computed(() => [
     { titre: 'Dernières modifications', icone: 'horloge', valeur: modificationsDuMois.value, pied: 'Ce mois-ci' }
 ])
 
-// 6. Formulaire d'ajout / modification
+// 6. Ajout et retrait des compétences attendues
 const ouvrirAjout = () => {
-    competenceEnCours.value = null
-    formulaire.value = { code: '', nom: '', id_categorie: null }
+    formulaire.value = { id_competence: null }
     erreurFormulaire.value = ''
-    formulaireOuvert.value = true
-}
-
-const ouvrirModification = (comp) => {
-    competenceEnCours.value = comp.id_competence
-    formulaire.value = { code: comp.code, nom: comp.nom, id_categorie: comp.id_categorie }
-    erreurFormulaire.value = ''
+    erreurAction.value = ''
+    messageSucces.value = ''
     formulaireOuvert.value = true
 }
 
@@ -126,68 +134,63 @@ const fermerFormulaire = () => {
     formulaireOuvert.value = false
 }
 
-const enregistrer = async () => {
+const changerStatut = async (comp, attendue) => {
+    if (enregistrement.value || chargement.value || erreurChargement.value) return
+
+    enregistrement.value = true
+    erreurAction.value = ''
     erreurFormulaire.value = ''
     messageSucces.value = ''
+    const erreur = attendue ? erreurFormulaire : erreurAction
 
+    try {
+        // Vérifier aussi l'état précédent pour éviter deux mises à jour concurrentes.
+        const { data, error } = await supabase.from('competence')
+            .update({ attendue })
+            .eq('id_competence', comp.id_competence)
+            .eq('attendue', !attendue)
+            .select('id_competence')
+
+        if (error) throw error
+        if (data?.length !== 1 || data[0].id_competence !== comp.id_competence) {
+            erreur.value = 'Action non confirmée. Le statut a pu changer ou vos droits sont insuffisants.'
+            formulaire.value.id_competence = null
+            await chargerDonnees()
+            return
+        }
+
+        if (attendue) fermerFormulaire()
+        messageSucces.value = attendue
+            ? `« ${comp.nom} » a été ajoutée aux compétences attendues.`
+            : `« ${comp.nom} » a été retirée des compétences attendues.`
+        await chargerDonnees()
+    } catch (error) {
+        console.error(error.message)
+        erreur.value = attendue ? "L'ajout a échoué. Veuillez réessayer." : 'Le retrait a échoué. Veuillez réessayer.'
+    } finally {
+        enregistrement.value = false
+    }
+}
+
+const enregistrer = async () => {
     const validation = competenceSchema.safeParse(formulaire.value)
     if (!validation.success) {
         erreurFormulaire.value = validation.error.issues[0].message
         return
     }
 
-    enregistrement.value = true
-
-    let resultat
-    if (competenceEnCours.value === null) {
-        resultat = await supabase.from('competence')
-            .insert(validation.data)
-            .select()
-    } else {
-        resultat = await supabase.from('competence')
-            .update(validation.data)
-            .eq('id_competence', competenceEnCours.value)
-            .select()
-    }
-
-    enregistrement.value = false
-
-    // Avec la RLS, une écriture refusée peut renvoyer 0 ligne sans erreur : on vérifie les deux
-    if (resultat.error || resultat.data.length === 0) {
-        console.error(resultat.error?.message)
-        erreurFormulaire.value = "L'enregistrement a échoué" +
-            (resultat.error ? ' : ' + resultat.error.message : ' : action non autorisée.')
+    const comp = competencesDisponibles.value.find(c => c.id_competence === validation.data.id_competence)
+    if (!comp) {
+        erreurFormulaire.value = 'Cette compétence est indisponible. Choisissez une autre compétence.'
         return
     }
-
-    messageSucces.value = competenceEnCours.value === null
-        ? 'Compétence ajoutée.'
-        : 'Compétence modifiée.'
-    formulaireOuvert.value = false
-    await chargerDonnees()
+    await changerStatut(comp, true)
 }
 
-// 7. Retrait : on ne supprime pas la ligne, l'historique des réalisations est conservé
 const retirer = async (comp) => {
+    if (enregistrement.value || chargement.value) return
     const ok = confirm(`Retirer « ${comp.nom} » des compétences attendues ?\nLes réalisations qui l'utilisent sont conservées.`)
-    if (!ok) return
-
-    erreurAction.value = ''
-    messageSucces.value = ''
-
-    const { data, error } = await supabase.from('competence')
-        .update({ attendue: false })
-        .eq('id_competence', comp.id_competence)
-        .select()
-
-    if (error || data.length === 0) {
-        console.error(error?.message)
-        erreurAction.value = 'Le retrait a échoué' + (error ? ' : ' + error.message : ' : action non autorisée.')
-        return
-    }
-
-    messageSucces.value = `« ${comp.nom} » a été retirée des compétences attendues.`
-    await chargerDonnees()
+    if (ok) await changerStatut(comp, false)
 }
 </script>
 
@@ -204,7 +207,8 @@ const retirer = async (comp) => {
                 </p>
             </div>
 
-            <button type="button" class="sc-btn sc-btn--principal" @click="ouvrirAjout">
+            <button type="button" class="sc-btn sc-btn--principal" @click="ouvrirAjout"
+                :disabled="chargement || !!erreurChargement || enregistrement || formulaireOuvert">
                 <Icone nom="plus" />
                 Ajouter une compétence
             </button>
@@ -224,42 +228,30 @@ const retirer = async (comp) => {
                 </article>
             </div>
 
-            <!-- Formulaire d'ajout / modification -->
-            <section v-if="formulaireOuvert" class="sc-carte">
+            <!-- Formulaire d'ajout -->
+            <section v-if="formulaireOuvert && !chargement && !erreurChargement" class="sc-carte">
                 <div class="sc-carte__entete">
-                    <h2 class="sc-h3">
-                        {{ competenceEnCours === null ? 'Ajouter une compétence' : 'Modifier la compétence' }}
-                    </h2>
+                    <h2 class="sc-h3">Ajouter une compétence attendue</h2>
                 </div>
 
                 <form class="sc-pile" @submit.prevent="enregistrer">
-                    <div class="formulaire-ligne">
-                        <label class="sc-champ">
-                            <span class="sc-label">Code</span>
-                            <input v-model="formulaire.code" type="text" class="sc-input" />
-                        </label>
-
-                        <label class="sc-champ">
-                            <span class="sc-label">Nom</span>
-                            <input v-model="formulaire.nom" type="text" class="sc-input" />
-                        </label>
-
-                        <label class="sc-champ">
-                            <span class="sc-label">Catégorie</span>
-                            <select v-model="formulaire.id_categorie" class="sc-input">
-                                <option :value="null" disabled>Choisir une catégorie</option>
-                                <optgroup
-                                    v-for="groupe in categoriesParBloc"
-                                    :key="groupe.bloc.id_categorie"
-                                    :label="groupe.bloc.code + ' - ' + groupe.bloc.nom"
-                                >
-                                    <option v-for="cat in groupe.enfants" :key="cat.id_categorie" :value="cat.id_categorie">
-                                        {{ cat.code }} - {{ cat.nom }}
-                                    </option>
-                                </optgroup>
-                            </select>
-                        </label>
-                    </div>
+                    <label v-if="competencesDisponibles.length" class="sc-champ">
+                        <span class="sc-label">Compétence</span>
+                        <select v-model="formulaire.id_competence" class="sc-input" :disabled="enregistrement"
+                            @change="erreurFormulaire = ''">
+                            <option :value="null" disabled>Choisir une compétence</option>
+                            <optgroup v-for="groupe in competencesParCategorie" :key="groupe.id" :label="groupe.libelle">
+                                <option v-for="comp in groupe.competences" :key="comp.id_competence" :value="comp.id_competence">
+                                    {{ comp.code }} - {{ comp.nom }}
+                                </option>
+                            </optgroup>
+                        </select>
+                    </label>
+                    <p v-else class="sc-vide" role="status">
+                        {{ competences.length
+                            ? 'Toutes les compétences du référentiel sont déjà attendues.'
+                            : "Aucune compétence n'est disponible dans le référentiel." }}
+                    </p>
 
                     <div v-if="erreurFormulaire" class="sc-alerte sc-alerte--erreur" role="alert">
                         <Icone nom="erreur" />
@@ -267,11 +259,11 @@ const retirer = async (comp) => {
                     </div>
 
                     <div class="actions">
-                        <button type="submit" class="sc-btn sc-btn--principal" :disabled="enregistrement">
+                        <button v-if="competencesDisponibles.length" type="submit" class="sc-btn sc-btn--principal" :disabled="enregistrement">
                             <span v-if="enregistrement" class="sc-chargement"></span>
                             Enregistrer
                         </button>
-                        <button type="button" class="sc-btn sc-btn--discret" @click="fermerFormulaire">
+                        <button type="button" class="sc-btn sc-btn--discret" @click="fermerFormulaire" :disabled="enregistrement">
                             Annuler
                         </button>
                     </div>
@@ -314,6 +306,7 @@ const retirer = async (comp) => {
                 <div v-if="erreurChargement" class="sc-alerte sc-alerte--erreur" role="alert">
                     <Icone nom="erreur" />
                     <div>{{ erreurChargement }}</div>
+                    <button type="button" class="sc-btn sc-btn--discret" @click="chargerDonnees">Réessayer</button>
                 </div>
 
                 <!-- Chargement -->
@@ -350,10 +343,7 @@ const retirer = async (comp) => {
                                 <td><span class="sc-tag sc-tag--vert">Attendue</span></td>
                                 <td>
                                     <div class="actions">
-                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour" title="Modifier" @click="ouvrirModification(comp)">
-                                            <Icone nom="crayon" />
-                                        </button>
-                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour" title="Retirer" @click="retirer(comp)">
+                                        <button type="button" class="sc-btn sc-btn--petit sc-btn--contour" title="Retirer" :disabled="enregistrement" @click="retirer(comp)">
                                             <Icone nom="corbeille" />
                                         </button>
                                     </div>
@@ -377,11 +367,6 @@ const retirer = async (comp) => {
 }
 .barre-outils .sc-input-icone { flex: 1 1 280px; max-width: 420px; }
 .filtre-bloc { width: auto; }
-.formulaire-ligne {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--sc-3);
-}
 .actions { display: flex; gap: var(--sc-2); }
 .sc-carte > .sc-alerte { margin-bottom: var(--sc-4); }
 </style>
