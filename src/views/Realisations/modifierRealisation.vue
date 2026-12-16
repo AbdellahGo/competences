@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { supabase } from '../../lib/supabase'
 import Icone from '@/components/Icone.vue'
+import { envoieIARealisation } from '@/services/iaService.js'
 import { realisationSchema } from '@/schemas/RealisationSchemas'
 
 const route = useRoute()
@@ -14,13 +15,18 @@ const listeCompetences = ref([])
 const listeCategories = ref([])
 const competencesInitiales = ref([])
 const chargement = ref(true)
+const chargementIA = ref(false)
+const delaiRestantIA = ref(0)
 const enregistrement = ref(false)
 const erreurChargement = ref('')
 const erreurEnregistrement = ref('')
+const erreurIA = ref('')
+let intervalleDelaiIA = null
 
 const recherche = ref('')
 const blocSelectionne = ref('')
 const categorieSelectionnee = ref('')
+const afficherUniquementCochees = ref(false)
 
 // Le formulaire commence vide, puis reçoit les valeurs de la réalisation chargée.
 const form = reactive({
@@ -32,6 +38,35 @@ const form = reactive({
     source: '',
     competencesSelect: []
 })
+
+const cleDelaiIA = () => `delai-ia-realisation-${utilisateur.value.id}`
+
+const actualiserDelaiIA = () => {
+    const cle = cleDelaiIA()
+    const valeurFin = window.localStorage.getItem(cle)
+    const fin = Number(valeurFin)
+
+    if (!valeurFin || !Number.isFinite(fin) || fin <= Date.now()) {
+        window.localStorage.removeItem(cle)
+        delaiRestantIA.value = 0
+        if (intervalleDelaiIA) {
+            window.clearInterval(intervalleDelaiIA)
+            intervalleDelaiIA = null
+        }
+        return
+    }
+
+    delaiRestantIA.value = Math.ceil((fin - Date.now()) / 1000)
+    if (!intervalleDelaiIA) {
+        intervalleDelaiIA = window.setInterval(actualiserDelaiIA, 1000)
+    }
+}
+
+const gererChangementDelaiIA = (event) => {
+    if (utilisateur.value && event.key === cleDelaiIA()) {
+        actualiserDelaiIA()
+    }
+}
 
 // Changer de bloc réinitialise le filtre de catégorie pour éviter une sélection incohérente.
 watch(blocSelectionne, () => {
@@ -115,6 +150,12 @@ const competencesFiltrees = computed(() => {
         })
     }
 
+    if (afficherUniquementCochees.value) {
+        resultat = resultat.filter((competence) =>
+            form.competencesSelect.includes(competence.id_competence)
+        )
+    }
+
     // Le tri numérique place les codes dans l'ordre attendu (1.2 avant 1.10).
     resultat.sort((a, b) => {
         if (!a.code) return 1
@@ -142,6 +183,8 @@ onMounted(async () => {
     }
 
     utilisateur.value = authData.user
+    window.addEventListener('storage', gererChangementDelaiIA)
+    actualiserDelaiIA()
 
     // Le filtre par utilisateur limite l'édition aux réalisations du collaborateur connecté.
     const { data: situationData, error: situationError } = await supabase
@@ -222,6 +265,59 @@ onMounted(async () => {
 
     chargement.value = false
 })
+
+onUnmounted(() => {
+    window.removeEventListener('storage', gererChangementDelaiIA)
+    if (intervalleDelaiIA) {
+        window.clearInterval(intervalleDelaiIA)
+    }
+})
+
+const cocherCompetencesAvecIA = async () => {
+    if (chargementIA.value) return
+
+    erreurIA.value = ''
+
+    try {
+        actualiserDelaiIA()
+        if (delaiRestantIA.value > 0) return
+
+        window.localStorage.setItem(cleDelaiIA(), String(Date.now() + 90000))
+        actualiserDelaiIA()
+        chargementIA.value = true
+
+        const reponse = await envoieIARealisation(form.description, listeCompetences.value)
+
+        const codesProposes = JSON.parse(reponse)
+        if (!Array.isArray(codesProposes) || !codesProposes.every((code) => typeof code === 'string')) {
+            throw new Error('La réponse de l’IA n’est pas une liste de codes valide.')
+        }
+
+        const codesInconnus = codesProposes.filter((code) =>
+            !listeCompetences.value.some((competence) => competence.code === code)
+        )
+        if (codesInconnus.length > 0) {
+            throw new Error(`L’IA a renvoyé des codes inconnus : ${codesInconnus.join(', ')}`)
+        }
+
+        const nouvellesSelections = listeCompetences.value
+            .filter((competence) => codesProposes.includes(competence.code))
+            .map((competence) => competence.id_competence)
+
+        form.competencesSelect = Array.from(
+            new Set([...form.competencesSelect, ...nouvellesSelections])
+        )
+    } catch (error) {
+        console.error('Erreur lors de la sélection des compétences par IA :', error)
+        if (error instanceof Error) {
+            erreurIA.value = 'Impossible de sélectionner les compétences : ' + error.message
+        } else {
+            erreurIA.value = 'Impossible de sélectionner les compétences à cause d’une erreur inattendue.'
+        }
+    } finally {
+        chargementIA.value = false
+    }
+}
 
 const enregistrerModifications = async () => {
     if (enregistrement.value) return
@@ -338,7 +434,24 @@ const enregistrerModifications = async () => {
 
                     <div class="sc-champ">
                         <label class="sc-label" for="description">Description</label>
-                        <textarea id="description" class="sc-input" v-model="form.description" rows="3" required></textarea>
+                        <textarea id="description" class="sc-input" v-model="form.description" rows="3" :disabled="chargementIA" required></textarea>
+                        <div v-if="erreurIA" class="sc-alerte sc-alerte--erreur" role="alert">
+                            <Icone nom="erreur" />
+                            <div>{{ erreurIA }}</div>
+                        </div>
+                        <button
+                            v-if="form.description.length > 25"
+                            type="button"
+                            class="sc-btn sc-btn--contour"
+                            :disabled="chargementIA || delaiRestantIA > 0"
+                            :aria-busy="chargementIA"
+                            @click="cocherCompetencesAvecIA"
+                        >
+                            <span v-if="chargementIA" class="sc-chargement" aria-hidden="true"></span>
+                            <span v-if="chargementIA">Analyse en cours…</span>
+                            <span v-else-if="delaiRestantIA > 0">Nouvelle demande dans {{ delaiRestantIA }} s</span>
+                            <span v-else>Demander à l'IA de cocher les compétences</span>
+                        </button>
                     </div>
 
                     <div class="sc-grille">
@@ -391,6 +504,11 @@ const enregistrerModifications = async () => {
                             </option>
                         </select>
                     </div>
+
+                    <label class="sc-choix">
+                        <input type="checkbox" v-model="afficherUniquementCochees" />
+                        <span>Afficher uniquement les compétences cochées</span>
+                    </label>
 
                     <!-- Liste des compétences : elle défile à l'intérieur de la colonne -->
                     <div class="sc-defilement">

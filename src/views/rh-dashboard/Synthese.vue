@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { supabase } from '@/lib/supabase'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 import { usersIcon, folderIcon, award, target } from '@/assets/svg'
 
@@ -439,8 +439,6 @@ onMounted(() => {
 
         <main class="main-content">
 
-            <RhNavBar title="Synthèse globale des compétences" />
-
             <section class="page-content">
 
                 <!-- En-tête -->
@@ -731,7 +729,7 @@ onMounted(() => {
                                     Tri par défaut
                                 </option>
 
-                                <div label="Collaborateurs">
+                                <optgroup label="Collaborateurs">
 
                                     <option value="collaborators-desc">
                                         Collaborateurs : décroissant
@@ -741,7 +739,7 @@ onMounted(() => {
                                         Collaborateurs : croissant
                                     </option>
 
-                                </div>
+                                </optgroup>
 
                                 <optgroup label="Réalisations liées">
 
@@ -1470,6 +1468,7 @@ tbody tr:hover {
         padding: 15px;
     }
 }
+
 /* Tri des colonnes du tableau */
 
 .sort-header {

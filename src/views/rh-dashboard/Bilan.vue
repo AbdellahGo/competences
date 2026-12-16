@@ -3,24 +3,48 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { supabase } from '@/lib/supabase'
 import Chart from 'chart.js/auto'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 import Icone from '@/components/Icone.vue'
 
-// États
+// États globaux
 const isLoading = ref(true)
 const errorMessage = ref('')
 
 const collaborators = ref([])
 const totalReferencedSkills = ref(0)
+
+// États du périmètre sélectionné et du détail par catégorie
 const selectedCollaboratorId = ref('all')
 const selectedCollaboratorCategories = ref([])
 const isLoadingDetails = ref(false)
+const collaboratorSortField = ref('realizations')
+const collaboratorSortDirection = ref('desc')
+const detailsErrorMessage = ref('')
+let detailsRequestId = 0
 
 // Références Canvas Chart.js
 const doughnutCanvas = ref(null)
 const barCanvas = ref(null)
 let doughnutChart = null
 let barChart = null
+
+const traduireErreur = (err) => {
+    const msg = String(err?.message || err || '').toLowerCase()
+
+    if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+        return 'échec de connexion au serveur.'
+    }
+    if (msg.includes('jwt') || msg.includes('session') || msg.includes('not authenticated')) {
+        return 'session expirée ou non authentifiée.'
+    }
+    if (msg.includes('permission denied') || msg.includes('row-level security') || msg.includes('401') || msg.includes('403')) {
+        return 'accès refusé aux données.'
+    }
+    if (msg.includes('timeout')) {
+        return 'délai de réponse dépassé.'
+    }
+    return 'service temporairement indisponible.'
+}
 
 // Formatage des noms
 const formatName = (name) => {
@@ -42,6 +66,32 @@ const getInitials = (name) => {
         .slice(0, 2)
         .map(word => word.charAt(0).toUpperCase())
         .join('')
+}
+
+const sortedCollaborators = computed(() => {
+    const direction = collaboratorSortDirection.value === 'asc' ? 1 : -1
+
+    return [...collaborators.value].sort((a, b) => {
+        const difference = Number(a[collaboratorSortField.value] || 0) -
+            Number(b[collaboratorSortField.value] || 0)
+
+        if (difference !== 0) {
+            return difference * direction
+        }
+
+        return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+    })
+})
+
+const sortCollaboratorsBy = (field) => {
+    if (collaboratorSortField.value === field) {
+        collaboratorSortDirection.value =
+            collaboratorSortDirection.value === 'asc' ? 'desc' : 'asc'
+        return
+    }
+
+    collaboratorSortField.value = field
+    collaboratorSortDirection.value = 'desc'
 }
 
 // Chargement des données globales
@@ -82,7 +132,7 @@ const loadBilanData = async () => {
         })
     } catch (error) {
         console.error(error.message)
-        errorMessage.value = 'Impossible de charger les données du bilan.'
+        errorMessage.value = 'Impossible de charger les données du bilan : ' + traduireErreur(error)
     } finally {
         isLoading.value = false
         await nextTick()
@@ -90,20 +140,36 @@ const loadBilanData = async () => {
     }
 }
 
-// Chargement du détail par catégorie lorsqu'un collaborateur est sélectionné
+// Chargement synchronisé du détail par catégorie lorsqu'un collaborateur est sélectionné
 const loadCollaboratorCategories = async (userId) => {
+    const currentRequest = ++detailsRequestId
+
+    // Réinitialisation immédiate du détail et des erreurs lors du changement de sélection
+    selectedCollaboratorCategories.value = []
+    detailsErrorMessage.value = ''
+
     if (userId === 'all') {
-        selectedCollaboratorCategories.value = []
+        isLoadingDetails.value = false
         await nextTick()
-        renderCharts()
+        if (currentRequest === detailsRequestId) {
+            renderCharts()
+        }
         return
     }
 
     isLoadingDetails.value = true
+    await nextTick()
+    if (currentRequest === detailsRequestId) {
+        renderCharts()
+    }
+
     try {
         const { data, error } = await supabase.rpc('get_collaborator_competences', {
             p_user_id: userId
         })
+
+        // Ignorer toute réponse obsolète si l'utilisateur a changé de sélection entre-temps
+        if (currentRequest !== detailsRequestId) return
 
         if (error) throw error
 
@@ -119,12 +185,20 @@ const loadCollaboratorCategories = async (userId) => {
             }
         })
     } catch (error) {
+        if (currentRequest !== detailsRequestId) return
+
         console.error(error.message)
         selectedCollaboratorCategories.value = []
+        detailsErrorMessage.value =
+            'Impossible de charger le détail par catégorie : ' + traduireErreur(error)
     } finally {
-        isLoadingDetails.value = false
-        await nextTick()
-        renderCharts()
+        if (currentRequest === detailsRequestId) {
+            isLoadingDetails.value = false
+            await nextTick()
+            if (currentRequest === detailsRequestId) {
+                renderCharts()
+            }
+        }
     }
 }
 
@@ -174,41 +248,46 @@ const destroyCharts = () => {
 const renderCharts = () => {
     destroyCharts()
 
-    if (!doughnutCanvas.value || !barCanvas.value) return
-
-    // 1. Graphique en anneau : Validées vs Non validées
-    doughnutChart = new Chart(doughnutCanvas.value, {
-        type: 'doughnut',
-        data: {
-            labels: ['Compétences validées', 'Compétences non validées'],
-            datasets: [
-                {
-                    data: [totals.value.validated, totals.value.nonValidated],
-                    backgroundColor: ['#14b8a6', '#e2e8f0'],
-                    borderColor: ['#0d9488', '#cbd5e1'],
-                    borderWidth: 1,
-                    hoverOffset: 6
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '65%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 16,
-                        usePointStyle: true
+    if (doughnutCanvas.value) {
+        // 1. Graphique en anneau : Validées vs Non validées
+        doughnutChart = new Chart(doughnutCanvas.value, {
+            type: 'doughnut',
+            data: {
+                labels: ['Compétences validées', 'Compétences non validées'],
+                datasets: [
+                    {
+                        data: [totals.value.validated, totals.value.nonValidated],
+                        backgroundColor: ['#14b8a6', '#e2e8f0'],
+                        borderColor: ['#0d9488', '#cbd5e1'],
+                        borderWidth: 1,
+                        hoverOffset: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 16,
+                            usePointStyle: true
+                        }
                     }
                 }
             }
-        }
-    })
+        })
+    }
+
+    // Ne pas dessiner le graphique en barres s'il est masqué par un chargement ou une erreur de détail
+    const isSingle = Boolean(currentCollaborator.value)
+    if (!barCanvas.value || (isSingle && (isLoadingDetails.value || detailsErrorMessage.value))) {
+        return
+    }
 
     // 2. Graphique en barres : Par collaborateur (vue globale) ou par bloc (collaborateur ciblé)
-    const isSingle = Boolean(currentCollaborator.value)
     const labels = isSingle
         ? selectedCollaboratorCategories.value.map(c => c.title)
         : collaborators.value.map(c => c.name)
@@ -272,13 +351,13 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    detailsRequestId++
     destroyCharts()
 })
 </script>
 
 <template>
     <div>
-        <RhNavBar title="Bilan des compétences" />
 
         <div class="sc-entete-page">
             <div>
@@ -313,18 +392,23 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Compétences validées
-                        <span class="sc-stat__icone"><Icone nom="medaille" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="medaille" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.validated }}</div>
                     <div class="sc-stat__pied">
-                        {{ currentCollaborator ? `Sur ${totalReferencedSkills} du référentiel` : 'Cumul sur toute l’équipe' }}
+                        {{ currentCollaborator ?
+                            `Sur ${totalReferencedSkills} du référentiel` : 'Cumul sur toute l’équipe' }}
                     </div>
                 </article>
 
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Compétences non validées
-                        <span class="sc-stat__icone"><Icone nom="cible" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="cible" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.nonValidated }}</div>
                     <div class="sc-stat__pied">Restant à mobiliser</div>
@@ -333,7 +417,9 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Taux de validation
-                        <span class="sc-stat__icone"><Icone nom="calques" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="calques" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totals.rate }} %</div>
                     <div class="sc-stat__pied">Couverture globale</div>
@@ -342,7 +428,9 @@ onBeforeUnmount(() => {
                 <article class="sc-stat">
                     <div class="sc-stat__haut">
                         Référentiel actif
-                        <span class="sc-stat__icone"><Icone nom="dossier" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone nom="dossier" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre">{{ totalReferencedSkills }}</div>
                     <div class="sc-stat__pied">Compétences attendues</div>
@@ -376,11 +464,38 @@ onBeforeUnmount(() => {
                             <p class="sc-texte-2">Compétences validées vs non validées</p>
                         </div>
                         <span class="sc-tag">
-                            {{ isLoadingDetails ? 'Chargement...' : `${collaborators.length} profil(s)` }}
+                            {{ currentCollaborator
+                                ? (isLoadingDetails
+                                    ? 'Chargement...'
+                                    : detailsErrorMessage
+                                        ? 'Indisponible'
+                                        : `${selectedCollaboratorCategories.length} catégorie(s)`)
+                                : `${collaborators.length} profil(s)`
+                            }}
                         </span>
                     </div>
 
-                    <div class="chart-box">
+                    <div v-if="currentCollaborator && isLoadingDetails" class="detail-etat">
+                        <p class="sc-texte-2">Chargement du détail par catégorie…</p>
+                    </div>
+
+                    <div v-else-if="currentCollaborator && detailsErrorMessage" class="sc-alerte sc-alerte--erreur" role="alert">
+                        <Icone nom="erreur" />
+                        <div class="sc-pile">
+                            <span>{{ detailsErrorMessage }}</span>
+                            <div>
+                                <button
+                                    type="button"
+                                    class="sc-btn sc-btn--contour sc-btn--petit"
+                                    @click="loadCollaboratorCategories(selectedCollaboratorId)"
+                                >
+                                    Réessayer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else class="chart-box">
                         <canvas ref="barCanvas"></canvas>
                     </div>
                 </section>
@@ -391,7 +506,9 @@ onBeforeUnmount(() => {
                 <div class="sc-carte__entete">
                     <div>
                         <h2 class="sc-h3">Détail par collaborateur</h2>
-                        <p class="sc-texte-2">Suivi individuel des validations</p>
+                        <p class="sc-texte-2">
+                            Cliquez sur un indicateur pour trier le tableau, puis recliquez pour inverser l’ordre.
+                        </p>
                     </div>
                 </div>
 
@@ -400,15 +517,59 @@ onBeforeUnmount(() => {
                         <thead>
                             <tr>
                                 <th>Collaborateur</th>
-                                <th>Réalisations</th>
-                                <th>Validées</th>
-                                <th>Non validées</th>
-                                <th>Progression</th>
+                                <th :aria-sort="collaboratorSortField === 'realizations' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('realizations')"
+                                    >
+                                        Réalisations
+                                        <span v-if="collaboratorSortField === 'realizations'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'validated' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('validated')"
+                                    >
+                                        Validées
+                                        <span v-if="collaboratorSortField === 'validated'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'nonValidated' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('nonValidated')"
+                                    >
+                                        Non validées
+                                        <span v-if="collaboratorSortField === 'nonValidated'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'rate' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('rate')"
+                                    >
+                                        Progression
+                                        <span v-if="collaboratorSortField === 'rate'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
                                 <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="collab in collaborators" :key="collab.id">
+                            <tr v-for="collab in sortedCollaborators" :key="collab.id">
                                 <td>
                                     <div class="collab-cell">
                                         <span class="sc-avatar">{{ collab.initials }}</span>
@@ -430,7 +591,8 @@ onBeforeUnmount(() => {
                                     </div>
                                 </td>
                                 <td>
-                                    <RouterLink :to="`/rh/collaborateur/${collab.id}`" class="sc-btn sc-btn--contour sc-btn--petit">
+                                    <RouterLink :to="`/rh/collaborateur/${collab.id}`"
+                                        class="sc-btn sc-btn--contour sc-btn--petit">
                                         Portfolio
                                     </RouterLink>
                                 </td>
@@ -465,6 +627,14 @@ onBeforeUnmount(() => {
     margin-top: var(--sc-3);
 }
 
+.detail-etat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    margin-top: var(--sc-3);
+}
+
 .table-wrapper {
     overflow-x: auto;
     margin-top: var(--sc-3);
@@ -483,6 +653,29 @@ onBeforeUnmount(() => {
     text-transform: uppercase;
     color: var(--sc-gris);
     border-bottom: 1px solid var(--sc-ligne);
+}
+
+.sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.sort-button:hover {
+    color: var(--sc-bleu);
+}
+
+.sort-button:focus-visible {
+    outline: 2px solid var(--sc-bleu);
+    outline-offset: 3px;
+    border-radius: 2px;
 }
 
 .bilan-table td {

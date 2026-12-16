@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import Icone from '@/components/Icone.vue'
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 const colors = [
     'var(--sc-bleu)',
@@ -274,7 +274,6 @@ onMounted(async () => {
 
 <template>
     <div>
-        <RhNavBar/>
 
         <!-- En-tête -->
         <div class="sc-entete-page">
@@ -298,7 +297,9 @@ onMounted(async () => {
                 <article v-for="card in statsCardsData" :key="card.title" class="sc-stat">
                     <div class="sc-stat__haut">
                         <span>{{ card.title }}</span>
-                        <span class="sc-stat__icone"><Icone :nom="card.icon" /></span>
+                        <span class="sc-stat__icone">
+                            <Icone :nom="card.icon" />
+                        </span>
                     </div>
                     <div class="sc-stat__chiffre" :class="{ 'sc-stat__chiffre--indisponible': card.error }">
                         {{ card.loading ? '…' : card.stat }}
@@ -334,7 +335,8 @@ onMounted(async () => {
                         <div class="sc-pile">
                             <span>{{ errorBars }}</span>
                             <div>
-                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="getStatsBars">
+                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit"
+                                    @click="getStatsBars">
                                     Réessayer
                                 </button>
                             </div>
@@ -380,7 +382,8 @@ onMounted(async () => {
                         <div class="sc-pile">
                             <span>{{ errorCollaborators }}</span>
                             <div>
-                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit" @click="getActiveCollaborators">
+                                <button type="button" class="sc-btn sc-btn--contour sc-btn--petit"
+                                    @click="getActiveCollaborators">
                                     Réessayer
                                 </button>
                             </div>
@@ -456,6 +459,7 @@ onMounted(async () => {
     overflow-x: auto;
     padding-top: var(--sc-2);
 }
+
 .barre {
     flex: 1 0 64px;
     display: grid;
@@ -463,10 +467,33 @@ onMounted(async () => {
     align-content: start;
     gap: var(--sc-2);
 }
-.barre__valeur { font: 700 18px var(--sc-police-titre); letter-spacing: -0.02em; }
-.barre__piste { height: 150px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.barre__colonne { width: 100%; max-width: 44px; min-height: 4px; border-radius: 4px 4px 0 0; }
-.barre__titre { font-size: 12px; line-height: 1.3; color: var(--sc-gris); text-align: center; }
+
+.barre__valeur {
+    font: 700 18px var(--sc-police-titre);
+    letter-spacing: -0.02em;
+}
+
+.barre__piste {
+    height: 150px;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.barre__colonne {
+    width: 100%;
+    max-width: 44px;
+    min-height: 4px;
+    border-radius: 4px 4px 0 0;
+}
+
+.barre__titre {
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--sc-gris);
+    text-align: center;
+}
 
 /* Ligne d'un collaborateur */
 .collaborateur {
@@ -477,5 +504,8 @@ onMounted(async () => {
     padding: var(--sc-3) 0;
     border-bottom: 1px solid var(--sc-ligne);
 }
-.collaborateur:last-child { border-bottom: 0; }
+
+.collaborateur:last-child {
+    border-bottom: 0;
+}
 </style>

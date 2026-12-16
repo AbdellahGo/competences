@@ -3,7 +3,7 @@ import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { supabase } from '@/lib/supabase'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 import { folderIcon, usersIcon } from '@/assets/svg'
 
@@ -294,8 +294,6 @@ onUnmounted(() => {
     <div class="rh-layout">
 
         <main class="main-content">
-
-            <RhNavBar title="Portfolio collaborateur" />
 
             <section class="page-content">
 
@@ -974,6 +972,7 @@ onUnmounted(() => {
         flex-wrap: wrap;
     }
 }
+
 /* Arrière-plan de la modale */
 
 .modal-overlay {
