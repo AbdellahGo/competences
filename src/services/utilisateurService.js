@@ -19,8 +19,7 @@ export async function getUtilisateurConnecte() {
         id: user.id,
         email: user.email,
         nom: user.user_metadata?.nom || '',
-        prenom: user.user_metadata?.prenom || '',
-        role: user.role || ''
+        prenom: user.user_metadata?.prenom || ''
     }
 }
 

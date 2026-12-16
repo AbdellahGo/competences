@@ -8,7 +8,6 @@ const formulaire = ref({
   nom: '',
   prenom: '',
   email: '',
-  role: '',
   MDP: ''
 })
 
@@ -23,7 +22,6 @@ onMounted(async () => {
     formulaire.value.nom = utilisateur.nom
     formulaire.value.prenom = utilisateur.prenom
     formulaire.value.email = utilisateur.email
-    formulaire.value.role = utilisateur.role
   } catch (erreur) {
     messageErreur.value = "Impossible de récupérer le profil (assure-toi d'être connecté)."
     console.error("Erreur lors du chargement :", erreur)
@@ -52,7 +50,6 @@ async function sauvegarderModifications() {
 
   try {
     await updateProfilUtilisateur({
-      ...formulaire.value,
       prenom: validation.data.prenom,
       nom: validation.data.nom,
       email: validation.data.email,
@@ -107,11 +104,6 @@ async function sauvegarderModifications() {
           <div class="sc-champ">
             <label class="sc-label" for="email">Email</label>
             <input id="email" v-model="formulaire.email" class="sc-input" type="email" autocomplete="email" required />
-          </div>
-
-          <div class="sc-champ">
-            <label class="sc-label" for="role">Rôle <span class="sc-label__note">non modifiable</span></label>
-            <input id="role" v-model="formulaire.role" class="sc-input" type="text" disabled />
           </div>
         </div>
       </section>
