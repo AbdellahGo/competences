@@ -14,32 +14,48 @@ const categoriesOuvertes = ref([])
 const competenceSelectionne = ref('')
 const chargement = ref(true)
 const erreurChargement = ref('')
+const nbCompetencesAttendues = ref(0)
 
 //////////////////////////////////////////////////////////////////////////////////////////////////// fonction à l'initialisation de la page
 
 onMounted(async () => {
 
-    // Récupération des compétences attendues uniquement
-    const { data: compData, error: compError } = await supabase
-        .from('competence')
-        .select('id_competence, code, nom, id_categorie')
-        .eq('attendue', true)
-        .order('code')
+    // Récupération de l'utilisateur connecté
+    const { data: authData, error: authError } = await supabase.auth.getUser()
+    if (authError || !authData?.user) {
+        erreurChargement.value = 'Session introuvable, reconnectez-vous.'
+        chargement.value = false
+        return
+    }
 
-    // Récupération des catégories
-    const { data: catData, error: catError } = await supabase
-        .from('categorie')
-        .select('*')
-        .order('code')
+    // Les trois requêtes en parallèle
+    const [resComp, resCat, resVal] = await Promise.all([
+        // Compétences attendues
+        supabase.from('competence')
+            .select('id_competence, code, nom, id_categorie')
+            .eq('attendue', true)
+            .order('code'),
+        // Catégories
+        supabase.from('categorie')
+            .select('*')
+            .order('code'),
+        // Compétences déjà validées par l'utilisateur via ses réalisations
+        supabase.from('valider')
+            .select('id_competence, situation!inner(id_utilisateur)')
+            .eq('situation.id_utilisateur', authData.user.id)
+    ])
 
-    if (compError || catError) {
-        console.error(compError?.message || catError?.message)
+    if (resComp.error || resCat.error || resVal.error) {
+        console.error(resComp.error?.message || resCat.error?.message || resVal.error?.message)
         erreurChargement.value = 'Impossible de récupérer les compétences attribuées.'
     } else {
-        listeCompetences.value = compData
-        listeCategories.value = catData
-        // Toutes les catégories ouvertes par défaut : la liste est courte
-        categoriesOuvertes.value = [...new Set(compData.map(c => c.id_categorie))]
+        const idsValidees = new Set(resVal.data.map(v => v.id_competence))
+
+        nbCompetencesAttendues.value = resComp.data.length
+        // On ne garde que les compétences attendues pas encore validées
+        listeCompetences.value = resComp.data.filter(c => !idsValidees.has(c.id_competence))
+        listeCategories.value = resCat.data
+        categoriesOuvertes.value = [...new Set(listeCompetences.value.map(c => c.id_categorie))]
     }
 
     chargement.value = false
@@ -147,9 +163,11 @@ watch(blocSelectionne, () => {
     <div>
         <p class="sc-surtitre">Compétences</p>
         <h1 class="sc-h1">Compétences attribuées</h1>
-        <p class="sc-texte-2">Retrouvez les compétences attendues que les RH vous ont attribuées, classées par bloc et par catégorie.</p>
+        <p class="sc-texte-2">Retrouvez les compétences attendues par les RH que vous n'avez pas encore validées dans une réalisation.</p>
     </div>
-    <span class="sc-tag sc-tag--bleu">{{ listeCompetences.length }} compétence(s)</span>
+    <span class="sc-tag sc-tag--bleu">
+        {{ listeCompetences.length }} restante(s) sur {{ nbCompetencesAttendues }}
+    </span>
 </div>
 
 <div class="sc-pile sc-pile--large">
@@ -210,13 +228,23 @@ watch(blocSelectionne, () => {
     <!-- Chargement -->
     <p v-else-if="chargement" class="sc-texte-2">Chargement des compétences…</p>
 
-    <!-- Aucune compétence attribuée -->
-    <div v-else-if="listeCompetences.length === 0" class="sc-vide">
+    <!-- Aucune compétence attendue définie -->
+    <div v-else-if="nbCompetencesAttendues === 0" class="sc-vide">
         <Icone nom="cible" taille="grande" />
         <p class="sc-vide__titre">Aucune compétence attribuée</p>
         <p>Les RH ne vous ont attribué aucune compétence attendue pour le moment.</p>
         <RouterLink class="sc-btn sc-btn--contour sc-btn--petit" to="/collaborateur">
             Retour au tableau de bord
+        </RouterLink>
+    </div>
+
+    <!-- Toutes les compétences attendues sont validées -->
+    <div v-else-if="listeCompetences.length === 0" class="sc-vide">
+        <Icone nom="valide" taille="grande" />
+        <p class="sc-vide__titre">Toutes vos compétences attendues sont validées</p>
+        <p>Vous avez mobilisé les {{ nbCompetencesAttendues }} compétence(s) attendue(s) dans vos réalisations.</p>
+        <RouterLink class="sc-btn sc-btn--contour sc-btn--petit" to="/collaborateur/SuiviCompetence">
+            Voir mon suivi
         </RouterLink>
     </div>
 

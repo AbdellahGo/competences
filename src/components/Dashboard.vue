@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import Icone from './Icone.vue'
@@ -9,6 +9,8 @@ const nbCompetences = ref(null)
 const nbCompetencesValidees = ref(null)
 const competencesCamembert = ref([])
 const evolutionTemporelle = ref([])
+const idsCompetencesAttendues = ref([])
+const idsCompetencesValidees = ref([])
 const nbCompetencesAttendues = ref(0)
 
 const chargementReferentiel = ref(true)
@@ -55,6 +57,11 @@ const fetchAllRows = async (buildQuery) => {
 
   return rows
 }
+
+// Compétences attendues que l'utilisateur n'a pas encore validées
+const nbCompetencesAttenduesRestantes = computed(() =>
+  idsCompetencesAttendues.value.filter((id) => !idsCompetencesValidees.value.includes(id)).length
+)
 
 const dessinerGraphiques = async () => {
   await nextTick()
@@ -142,16 +149,18 @@ const chargerTableauDeBord = async () => {
   erreurProgression.value = ''
 
   // 1. Chargement indépendant du référentiel des compétences
-  let compData = null
+    let compData = null
   try {
     compData = await fetchAllRows(() =>
       supabase.from('competence').select('id_competence, code, nom, attendue')
     )
     nbCompetences.value = compData.length
-    nbCompetencesAttendues.value = compData.filter((c) => c.attendue).length
+    idsCompetencesAttendues.value = compData
+      .filter((c) => c.attendue)
+      .map((c) => String(c.id_competence))
   } catch (err) {
     nbCompetences.value = null
-    nbCompetencesAttendues.value = 0
+    idsCompetencesAttendues.value = []
     erreurReferentiel.value =
       'Impossible de charger le référentiel des compétences : ' + traduireErreur(err)
   } finally {
@@ -159,6 +168,7 @@ const chargerTableauDeBord = async () => {
   }
 
   // 2. Chargement indépendant de la progression du collaborateur connecté
+  idsCompetencesValidees.value = []
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser()
     if (authError) throw authError
@@ -243,6 +253,7 @@ const chargerTableauDeBord = async () => {
         })
 
         nbCompetencesValidees.value = competencesDejaValidees.size
+        idsCompetencesValidees.value = [...competencesDejaValidees]
         evolutionTemporelle.value = Object.entries(pointsParDate).map(([date, totalCumule]) => ({
           date,
           totalCumule
@@ -289,14 +300,18 @@ onMounted(chargerTableauDeBord)
       </div>
     </section>
 
-    <!-- Encadré : compétences attendues attribuées par les RH -->
-    <div v-if="nbCompetencesAttendues > 0" class="sc-alerte sc-alerte--info" role="status">
+    <!-- Encadré : compétences attendues restant à valider -->
+    <div
+      v-if="!chargementProgression && !erreurProgression && nbCompetencesAttenduesRestantes > 0"
+      class="sc-alerte sc-alerte--info"
+      role="status"
+    >
       <Icone nom="info" />
       <div class="sc-pile">
         <div>
           <p class="sc-alerte__titre">Des compétences attendues vous ont été attribuées</p>
           <span>
-            Les RH ont défini {{ nbCompetencesAttendues }} compétence(s) attendue(s) pour vous.
+            Il vous reste {{ nbCompetencesAttenduesRestantes }} compétence(s) attendue(s) à valider.
           </span>
         </div>
         <div>
