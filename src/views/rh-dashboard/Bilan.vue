@@ -15,6 +15,8 @@ const totalReferencedSkills = ref(0)
 const selectedCollaboratorId = ref('all')
 const selectedCollaboratorCategories = ref([])
 const isLoadingDetails = ref(false)
+const collaboratorSortField = ref('realizations')
+const collaboratorSortDirection = ref('desc')
 
 // Références Canvas Chart.js
 const doughnutCanvas = ref(null)
@@ -42,6 +44,32 @@ const getInitials = (name) => {
         .slice(0, 2)
         .map(word => word.charAt(0).toUpperCase())
         .join('')
+}
+
+const sortedCollaborators = computed(() => {
+    const direction = collaboratorSortDirection.value === 'asc' ? 1 : -1
+
+    return [...collaborators.value].sort((a, b) => {
+        const difference = Number(a[collaboratorSortField.value] || 0) -
+            Number(b[collaboratorSortField.value] || 0)
+
+        if (difference !== 0) {
+            return difference * direction
+        }
+
+        return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+    })
+})
+
+const sortCollaboratorsBy = (field) => {
+    if (collaboratorSortField.value === field) {
+        collaboratorSortDirection.value =
+            collaboratorSortDirection.value === 'asc' ? 'desc' : 'asc'
+        return
+    }
+
+    collaboratorSortField.value = field
+    collaboratorSortDirection.value = 'desc'
 }
 
 // Chargement des données globales
@@ -391,7 +419,9 @@ onBeforeUnmount(() => {
                 <div class="sc-carte__entete">
                     <div>
                         <h2 class="sc-h3">Détail par collaborateur</h2>
-                        <p class="sc-texte-2">Suivi individuel des validations</p>
+                        <p class="sc-texte-2">
+                            Cliquez sur un indicateur pour trier le tableau, puis recliquez pour inverser l’ordre.
+                        </p>
                     </div>
                 </div>
 
@@ -400,15 +430,59 @@ onBeforeUnmount(() => {
                         <thead>
                             <tr>
                                 <th>Collaborateur</th>
-                                <th>Réalisations</th>
-                                <th>Validées</th>
-                                <th>Non validées</th>
-                                <th>Progression</th>
+                                <th :aria-sort="collaboratorSortField === 'realizations' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('realizations')"
+                                    >
+                                        Réalisations
+                                        <span v-if="collaboratorSortField === 'realizations'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'validated' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('validated')"
+                                    >
+                                        Validées
+                                        <span v-if="collaboratorSortField === 'validated'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'nonValidated' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('nonValidated')"
+                                    >
+                                        Non validées
+                                        <span v-if="collaboratorSortField === 'nonValidated'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
+                                <th :aria-sort="collaboratorSortField === 'rate' ? (collaboratorSortDirection === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                    <button
+                                        type="button"
+                                        class="sort-button"
+                                        @click="sortCollaboratorsBy('rate')"
+                                    >
+                                        Progression
+                                        <span v-if="collaboratorSortField === 'rate'" aria-hidden="true">
+                                            {{ collaboratorSortDirection === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </button>
+                                </th>
                                 <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="collab in collaborators" :key="collab.id">
+                            <tr v-for="collab in sortedCollaborators" :key="collab.id">
                                 <td>
                                     <div class="collab-cell">
                                         <span class="sc-avatar">{{ collab.initials }}</span>
@@ -483,6 +557,29 @@ onBeforeUnmount(() => {
     text-transform: uppercase;
     color: var(--sc-gris);
     border-bottom: 1px solid var(--sc-ligne);
+}
+
+.sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.sort-button:hover {
+    color: var(--sc-bleu);
+}
+
+.sort-button:focus-visible {
+    outline: 2px solid var(--sc-bleu);
+    outline-offset: 3px;
+    border-radius: 2px;
 }
 
 .bilan-table td {
