@@ -6,21 +6,43 @@ import Chart from 'chart.js/auto'
 import RhNavBar from '@/components/RhNavBar.vue'
 import Icone from '@/components/Icone.vue'
 
-// États
+// États globaux
 const isLoading = ref(true)
 const errorMessage = ref('')
 
 const collaborators = ref([])
 const totalReferencedSkills = ref(0)
+
+// États du périmètre sélectionné et du détail par catégorie
 const selectedCollaboratorId = ref('all')
 const selectedCollaboratorCategories = ref([])
 const isLoadingDetails = ref(false)
+const detailsErrorMessage = ref('')
+let detailsRequestId = 0
 
 // Références Canvas Chart.js
 const doughnutCanvas = ref(null)
 const barCanvas = ref(null)
 let doughnutChart = null
 let barChart = null
+
+const traduireErreur = (err) => {
+    const msg = String(err?.message || err || '').toLowerCase()
+
+    if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+        return 'échec de connexion au serveur.'
+    }
+    if (msg.includes('jwt') || msg.includes('session') || msg.includes('not authenticated')) {
+        return 'session expirée ou non authentifiée.'
+    }
+    if (msg.includes('permission denied') || msg.includes('row-level security') || msg.includes('401') || msg.includes('403')) {
+        return 'accès refusé aux données.'
+    }
+    if (msg.includes('timeout')) {
+        return 'délai de réponse dépassé.'
+    }
+    return 'service temporairement indisponible.'
+}
 
 // Formatage des noms
 const formatName = (name) => {
@@ -82,7 +104,7 @@ const loadBilanData = async () => {
         })
     } catch (error) {
         console.error(error.message)
-        errorMessage.value = 'Impossible de charger les données du bilan.'
+        errorMessage.value = 'Impossible de charger les données du bilan : ' + traduireErreur(error)
     } finally {
         isLoading.value = false
         await nextTick()
@@ -90,20 +112,36 @@ const loadBilanData = async () => {
     }
 }
 
-// Chargement du détail par catégorie lorsqu'un collaborateur est sélectionné
+// Chargement synchronisé du détail par catégorie lorsqu'un collaborateur est sélectionné
 const loadCollaboratorCategories = async (userId) => {
+    const currentRequest = ++detailsRequestId
+
+    // Réinitialisation immédiate du détail et des erreurs lors du changement de sélection
+    selectedCollaboratorCategories.value = []
+    detailsErrorMessage.value = ''
+
     if (userId === 'all') {
-        selectedCollaboratorCategories.value = []
+        isLoadingDetails.value = false
         await nextTick()
-        renderCharts()
+        if (currentRequest === detailsRequestId) {
+            renderCharts()
+        }
         return
     }
 
     isLoadingDetails.value = true
+    await nextTick()
+    if (currentRequest === detailsRequestId) {
+        renderCharts()
+    }
+
     try {
         const { data, error } = await supabase.rpc('get_collaborator_competences', {
             p_user_id: userId
         })
+
+        // Ignorer toute réponse obsolète si l'utilisateur a changé de sélection entre-temps
+        if (currentRequest !== detailsRequestId) return
 
         if (error) throw error
 
@@ -119,12 +157,20 @@ const loadCollaboratorCategories = async (userId) => {
             }
         })
     } catch (error) {
+        if (currentRequest !== detailsRequestId) return
+
         console.error(error.message)
         selectedCollaboratorCategories.value = []
+        detailsErrorMessage.value =
+            'Impossible de charger le détail par catégorie : ' + traduireErreur(error)
     } finally {
-        isLoadingDetails.value = false
-        await nextTick()
-        renderCharts()
+        if (currentRequest === detailsRequestId) {
+            isLoadingDetails.value = false
+            await nextTick()
+            if (currentRequest === detailsRequestId) {
+                renderCharts()
+            }
+        }
     }
 }
 
@@ -174,41 +220,46 @@ const destroyCharts = () => {
 const renderCharts = () => {
     destroyCharts()
 
-    if (!doughnutCanvas.value || !barCanvas.value) return
-
-    // 1. Graphique en anneau : Validées vs Non validées
-    doughnutChart = new Chart(doughnutCanvas.value, {
-        type: 'doughnut',
-        data: {
-            labels: ['Compétences validées', 'Compétences non validées'],
-            datasets: [
-                {
-                    data: [totals.value.validated, totals.value.nonValidated],
-                    backgroundColor: ['#14b8a6', '#e2e8f0'],
-                    borderColor: ['#0d9488', '#cbd5e1'],
-                    borderWidth: 1,
-                    hoverOffset: 6
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '65%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 16,
-                        usePointStyle: true
+    if (doughnutCanvas.value) {
+        // 1. Graphique en anneau : Validées vs Non validées
+        doughnutChart = new Chart(doughnutCanvas.value, {
+            type: 'doughnut',
+            data: {
+                labels: ['Compétences validées', 'Compétences non validées'],
+                datasets: [
+                    {
+                        data: [totals.value.validated, totals.value.nonValidated],
+                        backgroundColor: ['#14b8a6', '#e2e8f0'],
+                        borderColor: ['#0d9488', '#cbd5e1'],
+                        borderWidth: 1,
+                        hoverOffset: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 16,
+                            usePointStyle: true
+                        }
                     }
                 }
             }
-        }
-    })
+        })
+    }
+
+    // Ne pas dessiner le graphique en barres s'il est masqué par un chargement ou une erreur de détail
+    const isSingle = Boolean(currentCollaborator.value)
+    if (!barCanvas.value || (isSingle && (isLoadingDetails.value || detailsErrorMessage.value))) {
+        return
+    }
 
     // 2. Graphique en barres : Par collaborateur (vue globale) ou par bloc (collaborateur ciblé)
-    const isSingle = Boolean(currentCollaborator.value)
     const labels = isSingle
         ? selectedCollaboratorCategories.value.map(c => c.title)
         : collaborators.value.map(c => c.name)
@@ -272,6 +323,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    detailsRequestId++
     destroyCharts()
 })
 </script>
@@ -376,11 +428,38 @@ onBeforeUnmount(() => {
                             <p class="sc-texte-2">Compétences validées vs non validées</p>
                         </div>
                         <span class="sc-tag">
-                            {{ isLoadingDetails ? 'Chargement...' : `${collaborators.length} profil(s)` }}
+                            {{ currentCollaborator
+                                ? (isLoadingDetails
+                                    ? 'Chargement...'
+                                    : detailsErrorMessage
+                                        ? 'Indisponible'
+                                        : `${selectedCollaboratorCategories.length} catégorie(s)`)
+                                : `${collaborators.length} profil(s)`
+                            }}
                         </span>
                     </div>
 
-                    <div class="chart-box">
+                    <div v-if="currentCollaborator && isLoadingDetails" class="detail-etat">
+                        <p class="sc-texte-2">Chargement du détail par catégorie…</p>
+                    </div>
+
+                    <div v-else-if="currentCollaborator && detailsErrorMessage" class="sc-alerte sc-alerte--erreur" role="alert">
+                        <Icone nom="erreur" />
+                        <div class="sc-pile">
+                            <span>{{ detailsErrorMessage }}</span>
+                            <div>
+                                <button
+                                    type="button"
+                                    class="sc-btn sc-btn--contour sc-btn--petit"
+                                    @click="loadCollaboratorCategories(selectedCollaboratorId)"
+                                >
+                                    Réessayer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else class="chart-box">
                         <canvas ref="barCanvas"></canvas>
                     </div>
                 </section>
@@ -462,6 +541,14 @@ onBeforeUnmount(() => {
     position: relative;
     height: 300px;
     width: 100%;
+    margin-top: var(--sc-3);
+}
+
+.detail-etat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
     margin-top: var(--sc-3);
 }
 
