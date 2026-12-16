@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 
-import RhNavBar from '@/components/RhNavBar.vue'
+
 
 // États de la page
 const search = ref('')
@@ -16,8 +16,8 @@ const errorMessage = ref('')
 const collaborators = ref([])
 
 
-const sensSort = ref (-1)
-const sortColonne = ref ('realizations')
+const sensSort = ref(-1)
+const sortColonne = ref('realizations')
 
 const colors = [
     '#eadcff',
@@ -190,11 +190,11 @@ onMounted(() => {
 })
 
 // 8. Trie des colonnes du tableau
-const collabSort = computed (() => {
+const collabSort = computed(() => {
     return [...filteredCollaborators.value].sort((a, b) => {
         const va = a[sortColonne.value]
         const vb = b[sortColonne.value]
- 
+
         if (typeof va === 'number') {
             return (va - vb) * sensSort.value
         }
@@ -217,8 +217,6 @@ function sortCollab(nom_colonne) {
 
         <main class="main-content">
 
-            <RhNavBar title="Liste des collaborateurs" />
-
             <section class="page-content">
 
                 <!-- En-tête -->
@@ -234,11 +232,7 @@ function sortCollab(nom_colonne) {
                     <!-- Recherche et filtres -->
                     <div class="toolbar">
 
-                        <input
-                            v-model="search"
-                            type="search"
-                            placeholder="Rechercher un collaborateur..."
-                        />
+                        <input v-model="search" type="search" placeholder="Rechercher un collaborateur..." />
 
                         <div class="filters">
 
@@ -256,10 +250,7 @@ function sortCollab(nom_colonne) {
                                 </option>
                             </select>
 
-                            <button
-                                type="button"
-                                @click="resetFilters"
-                            >
+                            <button type="button" @click="resetFilters">
                                 <i class="bi bi-arrow-counterclockwise"></i>
                                 Réinitialiser
                             </button>
@@ -274,11 +265,7 @@ function sortCollab(nom_colonne) {
                     </p>
 
                     <!-- Gestion des erreurs -->
-                    <p
-                        v-else-if="errorMessage"
-                        class="error"
-                        role="alert"
-                    >
+                    <p v-else-if="errorMessage" class="error" role="alert">
                         {{ errorMessage }}
                     </p>
 
@@ -292,25 +279,21 @@ function sortCollab(nom_colonne) {
                                     <th>Collaborateur</th>
                                     <th>E-mail</th>
                                     <th>
-                                        <button
-                                            type="button"
-                                            class="sc-tableau__tri"
+                                        <button type="button" class="sc-tableau__tri"
                                             :class="{ 'est-actif': sortColonne === 'code' }"
-                                            @click="sortCollab('realizations')"
-                                        >
+                                            @click="sortCollab('realizations')">
                                             Réalisations
-                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'realizations' ? '↑' : '↓' }}</span>
+                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 &&
+                                                sortColonne === 'realizations' ? '↑' : '↓' }}</span>
                                         </button>
                                     </th>
                                     <th>
-                                        <button
-                                            type="button"
-                                            class="sc-tableau__tri"
+                                        <button type="button" class="sc-tableau__tri"
                                             :class="{ 'est-actif': sortColonne === 'NbApparition' }"
-                                            @click="sortCollab('competences')"
-                                        >
+                                            @click="sortCollab('competences')">
                                             Compétences
-                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 && sortColonne === 'competences' ? '↑' : '↓' }}</span>
+                                            <span class="sc-tableau__fleche" aria-hidden="true">{{ sensSort === 1 &&
+                                                sortColonne === 'competences' ? '↑' : '↓' }}</span>
                                         </button>
                                     </th>
                                     <th>Action</th>
@@ -319,21 +302,15 @@ function sortCollab(nom_colonne) {
 
                             <tbody>
 
-                                <tr
-                                    v-for="collaborator in paginatedCollaborators"
-                                    :key="collaborator.id"
-                                >
+                                <tr v-for="collaborator in paginatedCollaborators" :key="collaborator.id">
 
                                     <!-- Nom et avatar -->
                                     <td>
                                         <div class="collaborator-info">
 
-                                            <span
-                                                class="avatar"
-                                                :style="{
-                                                    backgroundColor: collaborator.color
-                                                }"
-                                            >
+                                            <span class="avatar" :style="{
+                                                backgroundColor: collaborator.color
+                                            }">
                                                 {{ collaborator.initials }}
                                             </span>
 
@@ -364,10 +341,7 @@ function sortCollab(nom_colonne) {
 
                                     <!-- Portfolio -->
                                     <td>
-                                        <RouterLink
-                                            :to="`/rh/collaborateur/${collaborator.id}`"
-                                            class="portfolio-btn"
-                                        >
+                                        <RouterLink :to="`/rh/collaborateur/${collaborator.id}`" class="portfolio-btn">
                                             <i class="bi bi-eye"></i>
                                             Voir le portfolio
                                         </RouterLink>
@@ -389,10 +363,7 @@ function sortCollab(nom_colonne) {
                     </div>
 
                     <!-- Pagination -->
-                    <div
-                        v-if="!isLoading && !errorMessage"
-                        class="table-footer"
-                    >
+                    <div v-if="!isLoading && !errorMessage" class="table-footer">
 
                         <span>
                             {{ paginatedCollaborators.length }}
@@ -402,11 +373,7 @@ function sortCollab(nom_colonne) {
 
                         <div class="pagination">
 
-                            <button
-                                type="button"
-                                :disabled="currentPage === 1"
-                                @click="previousPage"
-                            >
+                            <button type="button" :disabled="currentPage === 1" @click="previousPage">
                                 Précédent
                             </button>
 
@@ -414,11 +381,7 @@ function sortCollab(nom_colonne) {
                                 Page {{ currentPage }} sur {{ totalPages }}
                             </span>
 
-                            <button
-                                type="button"
-                                :disabled="currentPage >= totalPages"
-                                @click="nextPage"
-                            >
+                            <button type="button" :disabled="currentPage >= totalPages" @click="nextPage">
                                 Suivant
                             </button>
 
